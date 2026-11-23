@@ -4650,7 +4650,33 @@ input {
 .stat-card b.stat-value-rank{color:#ffd24a!important;text-shadow:0 0 14px rgba(255,210,74,.35)}
 
 .income-cap-bar-row.live {
-    grid-template-columns: 94px minmax(0, 1fr) 34px
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    align-items: center
+}
+
+.income-cap-bar-row.live>span {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 10px
+}
+
+.income-cap-bar-row.live>b {
+    grid-column: 2;
+    grid-row: 1
+}
+
+.income-cap-bar-row.live .income-cap-track {
+    grid-column: 1 / -1;
+    grid-row: 2
+}
+
+.income-cap-bar-row.live>small {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    color: #91a4bd;
+    font-size: 9px;
+    text-align: right
 }
 
 .income-cap-bar-row.live .income-cap-track {
@@ -4671,35 +4697,137 @@ input {
     opacity: 0;
 }
 
+/* Keep dashboard typography measured and consistent across sections. */
+.dashboard-page .page-heading {
+    margin-bottom: 14px;
+}
+
+.dashboard-page .page-heading h2 {
+    font-size: 16px;
+}
+
+.dashboard-page .page-heading p,
+.dashboard-page .stat-card .stat-note {
+    font-size: 13px !important;
+    line-height: 1.45;
+}
+
+.dashboard-page .stat-card>small {
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    line-height: 1.35;
+}
+
+.dashboard-page .stat-card>b {
+    font-size: 21px !important;
+    font-weight: 700 !important;
+}
+
+.dashboard-page .content-card h3,
+.dashboard-page .b5-allocation-heading h3 {
+    font-size: 15px;
+}
+
 /* Keep the four main dashboard figures comfortably readable on small phones. */
 @media (max-width: 560px) {
+    .dashboard-page {
+        gap: 10px;
+    }
+
+    .dashboard-page .content-card,
+    .dashboard-page .balance-actions-card,
+    .dashboard-page .stat-card {
+        padding: 13px;
+    }
+
+    .dashboard-page .page-heading {
+        margin-bottom: 12px;
+    }
+
+    .dashboard-page .page-heading h2 {
+        font-size: 16px;
+        line-height: 1.3;
+    }
+
+    .dashboard-page .page-heading p,
+    .dashboard-page .referral-panel p,
+    .dashboard-page .b5-allocation-heading p,
+    .dashboard-page .income-cap-grid span,
+    .dashboard-page .helper-copy {
+        font-size: 13px;
+        line-height: 1.45;
+    }
+
+    .dashboard-page .content-card h3,
+    .dashboard-page .b5-allocation-heading h3 {
+        font-size: 15px;
+        line-height: 1.35;
+    }
+
     .dashboard-client-stats .stat-card {
-        min-height: 132px;
-        padding: 14px;
+        min-height: 120px;
     }
 
     .dashboard-client-stats .stat-card>small {
-        font-size: 13px !important;
+        font-size: 14px !important;
         line-height: 1.3;
-        min-height: 34px;
+        min-height: 32px;
     }
 
     .dashboard-client-stats .stat-card>b {
-        margin: 9px 0 6px;
-        font-size: 26px !important;
+        margin: 8px 0 5px;
+        font-size: 21px !important;
         line-height: 1.1;
     }
 
     .dashboard-client-stats .stat-card .stat-note {
-        font-size: 12px !important;
-        line-height: 1.35;
+        font-size: 13px !important;
+        line-height: 1.4;
     }
 
     .dashboard-client-stats .stat-dual-values span {
-        font-size: 12px !important;
+        font-size: 13px !important;
     }
 
     .dashboard-client-stats .stat-dual-values b {
-        font-size: 15px !important;
+        font-size: 14px !important;
+    }
+
+    .dashboard-page .home-balance-main h2,
+    .dashboard-page .balance-actions-heading h2 {
+        font-size: 22px;
+    }
+
+    .dashboard-page .home-active-pool b {
+        font-size: 15px;
+    }
+
+    .dashboard-page .balance-actions-metrics small,
+    .dashboard-page .home-balance-main>small,
+    .dashboard-page .home-active-pool,
+    .dashboard-page .b5-position-row small,
+    .dashboard-page .b5-position-row>span {
+        font-size: 11px;
+    }
+
+    .dashboard-page .b5-position-row b {
+        font-size: 12px;
+    }
+
+    .dashboard-page .income-cap-grid small {
+        font-size: 10px;
+        line-height: 1.35;
+    }
+
+    .dashboard-page .income-cap-grid b {
+        font-size: 17px;
+    }
+
+    .dashboard-page .income-cap-bar-row.live>span {
+        font-size: 12px;
+    }
+
+    .dashboard-page .income-cap-bar-row.live>small {
+        font-size: 11px;
     }
 }

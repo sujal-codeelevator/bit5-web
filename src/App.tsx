@@ -412,28 +412,25 @@ function RegisterPage({ address, sponsor, rootEstablished, rootLoading, registra
 }
 
 function IncomeCapsCard({ principal = 0n, working = 0n, roi = 0n }: { principal?: bigint; working?: bigint; roi?: bigint }) {
-  const totalCap = principal * 3n, roiCap = principal * 2n, used = working + roi;
+  const workingCap = principal * 3n, roiCap = principal * 2n;
   const limitsActive = principal > 0n;
   const pct = (v: bigint, cap: bigint) => cap === 0n ? 0 : Math.min(100, Number((v * 10000n) / cap) / 100);
-  const remaining = totalCap > used ? totalCap - used : 0n;
-  const usedPct = pct(used, totalCap), roiPct = pct(roi, roiCap), full = totalCap > 0n && used >= totalCap;
+  const workingPct = pct(working, workingCap), roiPct = pct(roi, roiCap);
   const rows = [
-    { label: "Total income", value: used, cap: totalCap, p: usedPct, cls: "working-cap-bar" },
-    { label: "Non-working ROI", value: roi, cap: roiCap, p: roiPct, cls: "roi-cap-bar" },
+    { label: "Non-working income (ROI)", value: roi, cap: roiCap, p: roiPct, cls: "roi-cap-bar", limit: "2×" },
+    { label: "Working income (Level, Rank & Booster)", value: working, cap: workingCap, p: workingPct, cls: "working-cap-bar", limit: "3×" },
   ];
-  return <section className="content-card income-caps-card"><PageHeading title="Income limits" subtitle={limitsActive ? "Your live progress against the V11 contract limits" : "Available after your first package is confirmed on-chain"} />
+  return <section className="content-card income-caps-card"><PageHeading title="Income limits" subtitle={limitsActive ? "Separate limits based on your total package value" : "Available after your first package is confirmed on-chain"} />
     {!limitsActive ? <div className="income-caps-locked"><span>◌</span><div><b>Income limits are not active yet</b><p>Activate a package from Invest. Working and non-working income limits will appear after its BSC confirmation.</p></div></div> : <>
-    <div className="income-cap-chart" role="img" aria-label={`Income used ${money(used)} of ${money(totalCap)} USDT cap`}>
-      <div className="income-cap-chart-title"><b>{`${usedPct.toFixed(1)}% of cap used`}</b><span>Principal ${money(principal)}</span></div>
-      {rows.map(r => <div className="income-cap-bar-row live" key={r.label}><span>{r.label}</span><div className="income-cap-track"><i className={r.cls} style={{ width: `${r.p}%` }} /></div><b>{`${r.p.toFixed(0)}%`}</b></div>)}
+    <div className="income-cap-chart" aria-label={`Income limits based on package value ${money(principal)} USDT`}>
+      <div className="income-cap-chart-title"><b>Package value</b><span>${money(principal)} USDT</span></div>
+      {rows.map(r => <div className="income-cap-bar-row live" key={r.label}><span>{r.label}</span><div className="income-cap-track"><i className={r.cls} style={{ width: `${r.p}%` }} /></div><b>{r.limit}</b><small>${money(r.value)} / ${money(r.cap)}</small></div>)}
     </div>
     <div className="income-cap-grid">
-      <div><small>TOTAL CAP (3×)</small><b>${money(totalCap)}</b><span>Used ${money(used)}</span></div>
-      <div><small>REMAINING</small><b>${money(remaining)}</b><span>{full ? "Cap reached — new package needed to earn more" : "Still earnable"}</span></div>
-      <div><small>ROI CREDITED (2× cap)</small><b>${money(roi)}</b><span>of ${money(roiCap)}</span></div>
-      <div><small>WORKING INCOME</small><b>${money(working)}</b><span>Level, rank &amp; booster</span></div>
+      <div><small>NON-WORKING INCOME LIMIT (2×)</small><b>${money(roiCap)}</b><span>Used ${money(roi)} · ROI</span></div>
+      <div><small>WORKING INCOME LIMIT (3×)</small><b>${money(workingCap)}</b><span>Used ${money(working)} · Level, Rank &amp; Booster</span></div>
     </div>
-    <p className="income-cap-note">ROI and working income are not additive: together they are capped at 3× total package principal.</p></>}</section>;
+    </>}</section>;
 }
 function Dashboard({ address, memberCode, profileDisplayName, profileNameLoadStatus, profileNameLoadMessage, loadProfileName, signMessageAsync, active, count, earnings, pendingYield, allocation, b5Positions, b5Claimable, b5Allowance, directs, volume, businessVolume, strongBusinessVolume, weakBusinessVolume, totalIncome, totalPrincipal, workingIncomeCredited, roiCredited, leadership, b5Open, unlockAt, activity, go, copied, onCopy, claim, claimB5, isPending, receiptPending, status, hash, isOwner, admin, blockTarget, setBlockTarget, blockTargetValid, blockTargetAddress, blockTargetMember, blockTargetNotFound, targetBlocked, onBlock, contactSaveStatus, contactSaveMessage, hasPendingContactSave, saveContactDetails, retryContactSave }: any) {
   const activePool = (b5Positions ?? []).reduce((sum: bigint, position: any) => sum + BigInt(position.principal ?? 0n), 0n);
