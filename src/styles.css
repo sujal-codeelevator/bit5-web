@@ -4714,13 +4714,13 @@ input {
 
 .dashboard-page .stat-card>small {
     font-size: 13px !important;
-    font-weight: 650 !important;
+    font-weight: 600 !important;
     line-height: 1.35;
 }
 
 .dashboard-page .stat-card>b {
     font-size: 21px !important;
-    font-weight: 700 !important;
+    font-weight: 600 !important;
 }
 
 .dashboard-page .content-card h3,
@@ -4829,5 +4829,183 @@ input {
 
     .dashboard-page .income-cap-bar-row.live>small {
         font-size: 11px;
+    }
+}
+
+/* Portal typography scale: consistent weights and readable type across pages. */
+.member-layout {
+    font-size: 14px;
+}
+
+.member-layout .topbar-left h1 {
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    line-height: 1.25;
+}
+
+.member-layout .topbar-left small {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+}
+
+.member-layout .page-heading h2 {
+    font-size: 17px !important;
+    font-weight: 600 !important;
+    line-height: 1.3;
+}
+
+.member-layout .page-heading p {
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    line-height: 1.5;
+}
+
+.member-layout .content-card h3,
+.member-layout .b5-allocation-heading h3 {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    line-height: 1.35;
+}
+
+.member-layout .stat-card>small {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+
+.member-layout .stat-card>b {
+    font-size: 21px !important;
+    font-weight: 600 !important;
+}
+
+.member-layout .stat-card .stat-note {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.4;
+}
+
+.member-layout .home-balance-main h2,
+.member-layout .balance-actions-heading h2 {
+    font-size: 22px !important;
+    font-weight: 600 !important;
+    line-height: 1.2;
+}
+
+.member-layout .home-active-pool b {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+}
+
+.member-layout .overview-row {
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.member-layout .overview-row b {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.member-layout .btn {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.member-sidebar .member-brand b {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+}
+
+.member-sidebar .member-brand small {
+    font-size: 9px !important;
+    font-weight: 600 !important;
+}
+
+.member-sidebar .menu-caption {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+}
+
+.member-sidebar .member-nav {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+}
+
+.member-sidebar .member-nav span,
+.member-sidebar .member-nav b {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+
+.member-sidebar .member-subnav button {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+}
+
+.member-sidebar .sidebar-bottom small,
+.member-sidebar .sidebar-bottom a,
+.member-sidebar .sidebar-logout {
+    font-weight: 600 !important;
+}
+
+.member-sidebar .sidebar-logout {
+    font-size: 13px !important;
+}
+
+.member-layout .referral-panel .copy-row input {
+    font-weight: 500 !important;
+}
+
+.member-layout .rank-page .rank-hero h2 {
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.member-layout .rank-page .rank-row>* {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+}
+
+.member-layout .rank-page .stat-card>small,
+.member-layout .rank-page .stat-card .stat-note,
+.member-layout .rank-page .stat-card>b,
+.member-layout .rank-page .rank-hero p,
+.member-layout .rank-page .page-heading p {
+    font-weight: 600 !important;
+}
+
+@media (max-width: 560px) {
+    .member-layout .page-heading h2 {
+        font-size: 16px !important;
+    }
+
+    .member-layout .stat-card>b {
+        font-size: 20px !important;
+    }
+
+    .dashboard-client-stats .stat-card>small {
+        font-size: 13px !important;
+        min-height: 32px;
+    }
+
+    .dashboard-client-stats .stat-card>b {
+        font-size: 20px !important;
+    }
+
+    .dashboard-client-stats .stat-card .stat-note {
+        font-size: 12px !important;
+    }
+
+    .dashboard-client-stats .stat-dual-values span {
+        font-size: 12px !important;
+    }
+
+    .dashboard-client-stats .stat-dual-values b {
+        font-size: 14px !important;
+        font-weight: 600 !important;
+    }
+
+    .member-sidebar .member-nav span,
+    .member-sidebar .member-nav b {
+        font-size: 13px !important;
     }
 }
