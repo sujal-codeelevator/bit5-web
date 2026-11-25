@@ -15,6 +15,7 @@ export const protocolAbi = [
   { type: "function", name: "positions", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ name: "packageId", type: "uint8" }, { name: "activatedAt", type: "uint40" }, { name: "lastYieldAt", type: "uint40" }, { name: "yieldEndsAt", type: "uint40" }, { name: "principal", type: "uint256" }, { name: "roiCredited", type: "uint256" }, { name: "principalWithdrawn", type: "bool" }, { name: "boosterPaid", type: "bool" }, { name: "b5Claimed", type: "bool" }] },
   { type: "function", name: "earningsBalance", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "pendingYield", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "pendingTeamIncome", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "directCount", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint32" }] },
   { type: "function", name: "teamVolume", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "teamBusinessVolume", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },

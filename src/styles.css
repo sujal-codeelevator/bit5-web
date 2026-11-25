@@ -5009,3 +5009,80 @@ input {
         font-size: 13px !important;
     }
 }
+
+/* Platform-wide medium typography scale. Keep hierarchy, remove page-specific jumps. */
+.member-layout,
+.auth-shell {
+    font-size: 13px !important;
+    line-height: 1.45;
+}
+
+.member-layout :where(button, input, textarea, select),
+.auth-shell :where(button, input, textarea, select) {
+    font-size: 13px !important;
+    line-height: 1.4;
+}
+
+.member-layout :where(p, label, .helper-copy, .empty-state, .notice, .overview-row, .withdraw-rules),
+.auth-shell :where(p, label) {
+    font-size: 12px !important;
+    line-height: 1.5;
+}
+
+.member-layout :where(small, .activity-info small, .support-ticket-item small, .support-message small),
+.auth-shell small {
+    font-size: 11px !important;
+    line-height: 1.4;
+}
+
+.member-layout .topbar-left h1,
+.auth-shell h1 {
+    font-size: 17px !important;
+    line-height: 1.3;
+}
+
+.member-layout :where(.page-heading h2, .rank-hero h2) {
+    font-size: 16px !important;
+    line-height: 1.3;
+}
+
+.member-layout :where(.content-card h3, .b5-allocation-heading h3, .support-thread h3, .support-inquiries h3) {
+    font-size: 14px !important;
+    line-height: 1.35;
+}
+
+.member-layout :where(.stat-card>small, .field-label, .activity-info b, .activity-row>strong, .income-filter, .overview-row, .overview-row b, .rank-row>*, .notification-row, .support-ticket-item, .support-message p, .genealogy-card>b, .genealogy-card>small, .bottom-nav button, .member-nav, .member-nav span, .member-nav b) {
+    font-size: 12px !important;
+}
+
+.member-layout :where(.stat-card>b, .home-balance-main h2, .balance-actions-heading h2, .withdraw-balance>b, .b5-allocation-total, .income-cap-grid b) {
+    font-size: 18px !important;
+    line-height: 1.2;
+}
+
+.member-layout :where(.home-active-pool b, .stat-dual-values b, .income-cap-bar-row.live>b) {
+    font-size: 14px !important;
+}
+
+.member-layout :where(.balance-member-identity>small, .balance-member-identity>span, .balance-member-identity>b, .income-cap-grid small, .income-cap-bar-row.live>small, .b5-position-row small, .b5-position-row>span, .menu-caption, .nav-badge) {
+    font-size: 11px !important;
+}
+
+.member-sidebar .member-brand b {
+    font-size: 15px !important;
+}
+
+@media (max-width: 560px) {
+    .member-layout,
+    .auth-shell {
+        font-size: 13px !important;
+    }
+
+    .member-layout :where(.stat-card>b, .home-balance-main h2, .balance-actions-heading h2, .withdraw-balance>b, .b5-allocation-total) {
+        font-size: 18px !important;
+    }
+
+    .member-layout :where(.page-heading h2, .rank-hero h2) {
+        font-size: 16px !important;
+    }
+}
