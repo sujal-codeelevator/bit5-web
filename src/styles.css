@@ -5035,6 +5035,12 @@ input {
     line-height: 1.4;
 }
 
+.auth-shell .auth-points,
+.auth-shell .auth-points span {
+    font-size: 11px !important;
+    line-height: 1.4;
+}
+
 .member-layout .topbar-left h1,
 .auth-shell h1 {
     font-size: 17px !important;
