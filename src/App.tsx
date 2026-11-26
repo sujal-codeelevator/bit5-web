@@ -5,11 +5,11 @@ import { useAccount, useDisconnect, useReadContract, useReadContracts, useSignMe
 import { erc20Abi, protocolAbi } from "./abi";
 import { apiBaseUrl, appKit, b5Address, b5TreasuryAddress, contractsConfigured, explorerUrl, protocolAddress, principalWithdrawalMode, targetChainId, targetNetworkName, usdtAddress, zeroAddress } from "./config";
 
-const packages = [{ name: "Starter", price: 10, rate: 1, days: 300 }, { name: "Basic", price: 50, rate: 1.1, days: 273 }, { name: "Standard", price: 100, rate: 1.2, days: 250 }, { name: "Business", price: 500, rate: 1.3, days: 231 }, { name: "VIP", price: 1000, rate: 1.5, days: 200 }] as const;
+const packages = [{ name: "Starter", price: 10, rate: 1, days: 200 }, { name: "Basic", price: 50, rate: 1.1, days: 182 }, { name: "Standard", price: 100, rate: 1.2, days: 167 }, { name: "Business", price: 500, rate: 1.3, days: 154 }, { name: "VIP", price: 1000, rate: 1.5, days: 134 }] as const;
 const ranks = [5_000, 15_000, 35_000, 80_000, 200_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000];
 type Page = "dashboard" | "register" | "team" | "genealogy" | "topup" | "withdraw" | "income" | "rank" | "transactions" | "tokenHistory" | "reports" | "notifications" | "support" | "settings";
 type Activity = { event_name: string; amount: string | null; metadata?: { packageId?: number | string;[key: string]: unknown }; transaction_hash: string; block_timestamp: string };
-type IncomeCategory = "staking" | "level" | "rank";
+type IncomeCategory = "staking" | "sponsor" | "level" | "rank";
 type TeamMember = { member_code: string; full_name?: string | null; wallet_address: string; sponsor_address: string | null; package_id: number | null; activated_at: string | null; depth: number };
 const money = (v?: bigint) => Number(formatUnits(v ?? 0n, 18)).toLocaleString(undefined, { maximumFractionDigits: 2 });
 const short = (a?: string) => a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "";
@@ -19,6 +19,7 @@ const incomeCategory = (item: Activity): IncomeCategory | null => {
   if (item.event_name === "YieldClaimed") return "staking";
   if (item.event_name !== "IncomeCredited") return null;
   const type = String(item.metadata?.incomeType ?? "").toLowerCase();
+  if (type === "0x5f0a5f78118b6e0b700e0357ae3909aaafe8fa706a075935688657cf4135f9a9") return "sponsor";
   if (type === "0xaa7ef1d11da7ae8b20914b6a200903893345e4c731dcaa7e093a709901ae1ec9" || type === "0x9b27c1c27bb1127bc2e91834f4cec34486cf505d8bfb315b7c3248155d71ef1e") return "level";
   if (type === "0xc5654be4efc89097db13a087f3077e725ed1287a5ffd506c4522a3eb1ded2674") return "rank";
   return null;
@@ -26,6 +27,7 @@ const incomeCategory = (item: Activity): IncomeCategory | null => {
 const incomeCategories: { key: "all" | IncomeCategory; label: string }[] = [
   { key: "all", label: "All incomes" },
   { key: "staking", label: "Staking ROI" },
+  { key: "sponsor", label: "Sponsor income" },
   { key: "level", label: "Level commission" },
   { key: "rank", label: "Rank income" }
 ];
@@ -33,6 +35,7 @@ const eventTitle = (item: Activity) => {
   if (item.event_name === "IncomeCredited") {
     const incomeType = String(item.metadata?.incomeType ?? "").toLowerCase();
     return ({
+      "0x5f0a5f78118b6e0b700e0357ae3909aaafe8fa706a075935688657cf4135f9a9": "Sponsor income credited",
       "0xaa7ef1d11da7ae8b20914b6a200903893345e4c731dcaa7e093a709901ae1ec9": "Level income credited",
       "0x9b27c1c27bb1127bc2e91834f4cec34486cf505d8bfb315b7c3248155d71ef1e": "Level 16–25 income credited to root",
       "0xc5654be4efc89097db13a087f3077e725ed1287a5ffd506c4522a3eb1ded2674": "Rank income credited"
@@ -416,11 +419,11 @@ function IncomeCapsCard({ principal = 0n, working = 0n, roi = 0n }: { principal?
     <div className="income-cap-chart" aria-label={`Income limits based on package value ${money(principal)} USDT`}>
       <div className="income-cap-chart-title"><b>Package value</b><span>${money(principal)} USDT</span></div>
       <div className="income-cap-bar-row live"><span>Non-working income (ROI)</span><div className="income-cap-track"><i className="roi-cap-bar" style={{ width: `${roiPct}%` }} /></div><b>2×</b><small>${money(roi)} / ${money(nonWorkingCap)}</small></div>
-      <div className="income-cap-bar-row live"><span>Working income (Level &amp; Rank)</span><div className="income-cap-track"><i className="working-cap-bar" style={{ width: `${workingPct}%` }} /></div><b>3×</b><small>${money(working)} / ${money(workingCap)}</small></div>
+      <div className="income-cap-bar-row live"><span>Working income (Sponsor, Level &amp; Rank)</span><div className="income-cap-track"><i className="working-cap-bar" style={{ width: `${workingPct}%` }} /></div><b>3×</b><small>${money(working)} / ${money(workingCap)}</small></div>
     </div>
     <div className="income-cap-grid">
       <div><small>NON-WORKING INCOME LIMIT (2×)</small><b>${money(nonWorkingCap)}</b><span>Used ${money(roi)} · ROI</span></div>
-      <div><small>WORKING INCOME LIMIT (3×)</small><b>${money(workingCap)}</b><span>Used ${money(working)} · Level &amp; Rank</span></div>
+      <div><small>WORKING INCOME LIMIT (3×)</small><b>${money(workingCap)}</b><span>Used ${money(working)} · Sponsor, Level &amp; Rank</span></div>
     </div>
     </>}</section>;
 }
