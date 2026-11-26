@@ -7,7 +7,7 @@ import { apiBaseUrl, appKit, b5Address, b5TreasuryAddress, contractsConfigured, 
 
 const packages = [{ name: "Starter", price: 10, rate: 1, days: 300 }, { name: "Basic", price: 50, rate: 1.1, days: 273 }, { name: "Standard", price: 100, rate: 1.2, days: 250 }, { name: "Business", price: 500, rate: 1.3, days: 231 }, { name: "VIP", price: 1000, rate: 1.5, days: 200 }] as const;
 const ranks = [5_000, 15_000, 35_000, 80_000, 200_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000];
-type Page = "dashboard" | "register" | "team" | "genealogy" | "topup" | "withdraw" | "referral" | "income" | "rank" | "transactions" | "tokenHistory" | "reports" | "notifications" | "support" | "settings";
+type Page = "dashboard" | "register" | "team" | "genealogy" | "topup" | "withdraw" | "income" | "rank" | "transactions" | "tokenHistory" | "reports" | "notifications" | "support" | "settings";
 type Activity = { event_name: string; amount: string | null; metadata?: { packageId?: number | string;[key: string]: unknown }; transaction_hash: string; block_timestamp: string };
 type IncomeCategory = "staking" | "level" | "rank";
 type TeamMember = { member_code: string; full_name?: string | null; wallet_address: string; sponsor_address: string | null; package_id: number | null; activated_at: string | null; depth: number };
@@ -341,12 +341,11 @@ export default function App() {
   if (!isConnected) return <Login connect={connect} logout={logoutWallet} logoutPending={logoutPending} logoutMessage={logoutMessage} />;
   if (userBlocked.data === true && owner.data !== undefined && !isOwner) return <BlockedAccount address={address} disconnect={logoutWallet} />;
 
-  const pageTitles: Record<Page, string> = { dashboard: "Dashboard", register: "Create Account", team: "Team List", genealogy: "10-Level Team", topup: "Deposit USDT", withdraw: "Withdrawal", referral: "Referral Center", income: "Income Ledger", rank: "My Rank", transactions: "Transaction History", tokenHistory: "Token History", reports: "Reports & Statements", notifications: "Notifications", support: "Support Desk", settings: "Account Settings" };
+  const pageTitles: Record<Page, string> = { dashboard: "Dashboard", register: "Create Account", team: "Team List", genealogy: "10-Level Team", topup: "Deposit USDT", withdraw: "Withdrawal", income: "Income Ledger", rank: "My Rank", transactions: "Transaction History", tokenHistory: "Token History", reports: "Reports & Statements", notifications: "Notifications", support: "Support Desk", settings: "Account Settings" };
   const navItems: { key: Page; icon: string; label: string; badge?: string }[] = [
     { key: "dashboard", icon: "▦", label: "Dashboard" },
-    { key: "topup", icon: "⊕", label: "Deposit USDT", badge: "1.5–2% ROI" },
+    { key: "topup", icon: "⊕", label: "Deposit USDT", badge: "1–1.5% ROI" },
     { key: "withdraw", icon: "↗", label: "Withdrawal" },
-    { key: "referral", icon: "♧", label: "Referral Center", badge: "5%" },
     { key: "team", icon: "♙", label: "Team List" },
     { key: "genealogy", icon: "♧", label: "10-Level Team" },
     { key: "income", icon: "$", label: "Income Ledger" },
@@ -377,7 +376,6 @@ export default function App() {
         {registered && page === "dashboard" && <Dashboard address={address} memberCode={memberCode} profileDisplayName={profileDisplayName} profileNameLoadStatus={profileNameLoadStatus} profileNameLoadMessage={profileNameLoadMessage} loadProfileName={loadProfileName} signMessageAsync={signMessageAsync} active={active} count={Number(positionCount.data ?? 0n)} earnings={earnings.data} pendingYield={pendingYield.data} pendingTeamIncome={pendingTeamIncome.data} allocation={b5Outstanding} b5Positions={b5Positions} b5Claimable={b5Claimable} b5Allowance={b5TreasuryAllowance.data} directs={directs.data} volume={volume.data} businessVolume={businessVolume.data} strongBusinessVolume={strongBusinessVolume.data} weakBusinessVolume={weakBusinessVolume} totalIncome={totalIncome} totalPrincipal={totalPrincipal.data ?? 0n} workingIncomeCredited={workingIncome.data ?? 0n} roiCredited={totalRoiCredited.data ?? 0n} leadership={leadership.data} b5Open={!!b5Open.data} unlockAt={nextB5UnlockAt} activity={activity} go={go} copied={copied} onCopy={() => { void navigator.clipboard.writeText(`${window.location.origin}/?ref=${address}`).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1800); }); }} claim={() => claim("claimYield")} claimB5={() => claim("claimB5")} isPending={isPending} receiptPending={receipt.isLoading} status={status} hash={hash} isOwner={isOwner} admin={admin} blockTarget={blockTarget} setBlockTarget={setBlockTarget} blockTargetValid={blockTargetValid} blockTargetAddress={blockTargetAddress} blockTargetMember={blockTargetMember} blockTargetNotFound={!!blockTarget.trim() && !isAddress(blockTarget) && !blockTargetMember && blockTargetLookupReady} targetBlocked={!!targetBlocked.data} onBlock={toggleBlocked} contactSaveStatus={contactSaveStatus} contactSaveMessage={contactSaveMessage} hasPendingContactSave={!!registrationTxHash && contactSaveStatus === "idle"} saveContactDetails={() => registrationTxHash && void saveContactDetails(registrationTxHash, true)} retryContactSave={() => registrationTxHash && void saveContactDetails(registrationTxHash, true)} />}
         {registered && page === "team" && <TeamPage title="Team List" subtitle={teamStatus} members={team.filter(m => Number(m.depth) === 0)} rootAddress={address} namesLoaded={teamNamesLoaded} namesLoading={teamNamesLoading} namesError={teamNamesError} loadNames={loadTeamNames} />}
         {registered && page === "genealogy" && <TeamPage title="Your Genealogy" subtitle={teamStatus} members={team} rootAddress={address} genealogy />}
-        {registered && page === "referral" && <ReferralCenter address={address} memberCode={memberCode} sponsor={effectiveSponsor} team={team} active={active} copied={copied} onCopy={() => { if (!active) return; void navigator.clipboard.writeText(`${window.location.origin}/?ref=${address}`).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1800); }); }} />}
         {registered && page === "topup" && <TopupPage packages={packages} selected={selected} setSelected={setSelected} chosen={chosen} count={Number(positionCount.data ?? 0n)} balance={usdtBalance.data} hasAllowance={hasAllowance} isPending={packageTx.isPending} receiptPending={packageReceipt.isLoading} action={packageAction} receiptStatus={packageReceipt.data?.status} receiptError={packageReceipt.isError ? (packageReceipt.error as any)?.shortMessage ?? packageReceipt.error?.message : ""} walletError={packageTx.error ? (packageTx.error as any)?.shortMessage ?? packageTx.error.message : ""} hash={packageTx.data} purchasePackageId={purchasePackageId} approve={startUsdtApproval} purchase={startPackagePurchase} resetFlow={resetPackageFlow} goDashboard={() => go("dashboard")} />}
         {registered && page === "withdraw" && <WithdrawPage earnings={earnings.data} pendingYield={pendingYield.data} amount={withdrawAmount} setAmount={setWithdrawAmount} allowance={b5TreasuryAllowance.data} enoughAllowance={enoughB5FeeAllowance} active={active} isPending={isPending} withdraw={() => writeContract({ abi: protocolAbi, address: protocolAddress, functionName: "withdrawEarnings", args: [withdrawBase] })} allocation={b5Outstanding} b5Positions={b5Positions} b5Claimable={b5Claimable} b5Allowance={b5TreasuryAllowance.data} unlockAt={nextB5UnlockAt} b5Open={!!b5Open.data} claimB5={() => claim("claimB5")} canWithdrawPrincipal={!!canWithdrawPrincipal.data} individualWithdrawals={principalWithdrawalMode === "individual"} individualEligibility={individualPrincipalEligibility} withdrawPrincipalAt={(index: number) => writeContract({ abi: protocolAbi, address: protocolAddress, functionName: "withdrawPrincipalAt", args: [BigInt(index)] })} withdrawPrincipal={() => claim("withdrawPrincipal")} status={status} hash={hash} isOwner={isOwner} admin={admin} />}
         {registered && page === "income" && <IncomePage address={address!} earnings={earnings.data} pendingYield={pendingYield.data} activityStatus={activityStatus} />}
@@ -390,7 +388,7 @@ export default function App() {
         {registered && page === "settings" && <AccountSettingsPage address={address!} memberCode={memberCode} fullName={profileDisplayName || fullName} phoneNumber={phoneNumber} setFullName={setFullName} setPhoneNumber={setPhoneNumber} loadProfileName={loadProfileName} onSaved={(name: string) => { setProfileDisplayName(name); try { localStorage.setItem(`bit5-profile-name:${targetChainId}:${protocolAddress.toLowerCase()}:${address!.toLowerCase()}`, name); } catch { /* Keep the API as source of truth. */ } }} />}
       </main>
     </div>
-    {registered && <nav className="mobile-tabbar" aria-label="Main navigation"><button className={page === "dashboard" ? "active" : ""} onClick={() => go("dashboard")}><i>⌂</i><span>Home</span></button><button className={page === "topup" || page === "withdraw" ? "active" : ""} onClick={() => go("topup")}><i>↓</i><span>Invest</span></button><button className={page === "team" || page === "genealogy" || page === "referral" ? "active" : ""} onClick={() => go("genealogy")}><i>♧</i><span>Team</span></button><button className={page === "income" ? "active" : ""} onClick={() => go("income")}><i>$</i><span>Income</span></button><button className={mobileOpen ? "active" : ""} onClick={() => setMobileOpen(value => !value)}><i>•••</i><span>More</span></button></nav>}
+    {registered && <nav className="mobile-tabbar" aria-label="Main navigation"><button className={page === "dashboard" ? "active" : ""} onClick={() => go("dashboard")}><i>⌂</i><span>Home</span></button><button className={page === "topup" || page === "withdraw" ? "active" : ""} onClick={() => go("topup")}><i>↓</i><span>Invest</span></button><button className={page === "team" || page === "genealogy" ? "active" : ""} onClick={() => go("genealogy")}><i>♧</i><span>Team</span></button><button className={page === "income" ? "active" : ""} onClick={() => go("income")}><i>$</i><span>Income</span></button><button className={mobileOpen ? "active" : ""} onClick={() => setMobileOpen(value => !value)}><i>•••</i><span>More</span></button></nav>}
   </div>;
 }
 
@@ -409,22 +407,19 @@ function RegisterPage({ address, sponsor, rootEstablished, rootLoading, registra
 }
 
 function IncomeCapsCard({ principal = 0n, working = 0n, roi = 0n }: { principal?: bigint; working?: bigint; roi?: bigint }) {
-  const workingCap = principal * 3n, roiCap = principal * 3n;
+  const nonWorkingCap = principal * 2n, workingCap = principal * 3n;
   const limitsActive = principal > 0n;
   const pct = (v: bigint, cap: bigint) => cap === 0n ? 0 : Math.min(100, Number((v * 10000n) / cap) / 100);
-  const workingPct = pct(working, workingCap), roiPct = pct(roi, roiCap);
-  const rows = [
-    { label: "Non-working income (ROI)", value: roi, cap: roiCap, p: roiPct, cls: "roi-cap-bar", limit: "3×" },
-    { label: "Working income (Level & Rank)", value: working, cap: workingCap, p: workingPct, cls: "working-cap-bar", limit: "3×" },
-  ];
+  const roiPct = pct(roi, nonWorkingCap), workingPct = pct(working, workingCap);
   return <section className="content-card income-caps-card"><PageHeading title="Income limits" subtitle={limitsActive ? "Separate limits based on your total package value" : "Available after your first package is confirmed on-chain"} />
-    {!limitsActive ? <div className="income-caps-locked"><span>◌</span><div><b>Income limits are not active yet</b><p>Activate a package from Invest. Working and non-working income limits will appear after its BSC confirmation.</p></div></div> : <>
+    {!limitsActive ? <div className="income-caps-locked"><span>◌</span><div><b>Income limits are not active yet</b><p>Activate a package from Invest. Your ROI and working-income limits will appear after its BSC confirmation.</p></div></div> : <>
     <div className="income-cap-chart" aria-label={`Income limits based on package value ${money(principal)} USDT`}>
       <div className="income-cap-chart-title"><b>Package value</b><span>${money(principal)} USDT</span></div>
-      {rows.map(r => <div className="income-cap-bar-row live" key={r.label}><span>{r.label}</span><div className="income-cap-track"><i className={r.cls} style={{ width: `${r.p}%` }} /></div><b>{r.limit}</b><small>${money(r.value)} / ${money(r.cap)}</small></div>)}
+      <div className="income-cap-bar-row live"><span>Non-working income (ROI)</span><div className="income-cap-track"><i className="roi-cap-bar" style={{ width: `${roiPct}%` }} /></div><b>2×</b><small>${money(roi)} / ${money(nonWorkingCap)}</small></div>
+      <div className="income-cap-bar-row live"><span>Working income (Level &amp; Rank)</span><div className="income-cap-track"><i className="working-cap-bar" style={{ width: `${workingPct}%` }} /></div><b>3×</b><small>${money(working)} / ${money(workingCap)}</small></div>
     </div>
     <div className="income-cap-grid">
-      <div><small>NON-WORKING INCOME LIMIT (3×)</small><b>${money(roiCap)}</b><span>Used ${money(roi)} · ROI</span></div>
+      <div><small>NON-WORKING INCOME LIMIT (2×)</small><b>${money(nonWorkingCap)}</b><span>Used ${money(roi)} · ROI</span></div>
       <div><small>WORKING INCOME LIMIT (3×)</small><b>${money(workingCap)}</b><span>Used ${money(working)} · Level &amp; Rank</span></div>
     </div>
     </>}</section>;
@@ -575,11 +570,6 @@ function TeamNodeCard({ address, member, isRoot = false }: { address: string; me
 
 function TransactionsPage({ activity, activityStatus }: { activity: Activity[]; activityStatus: string }) {
   return <div className="page-stack"><section className="content-card"><PageHeading title="Transactions" subtitle={activityStatus} /><ActivityList activity={activity} /></section></div>;
-}
-
-function ReferralCenter({ address, memberCode, sponsor, team, active, copied, onCopy }: any) {
-  const directCount = team.filter((member: TeamMember) => Number(member.depth) === 0).length;
-  return <div className="page-stack"><section className="content-card"><PageHeading title="Your direct sponsor link" subtitle={active ? "Invite a new member; sponsor attribution is confirmed on-chain." : "Your referral link unlocks after your first package activation."} /><div className="referral-id-grid"><div><small>YOUR MEMBER ID</small><b>{memberCode || "Assigning ID…"}</b></div><div><small>DIRECT REFERRALS</small><b>{directCount}</b></div><div><small>SPONSOR WALLET</small><b>{short(sponsor) || "Network root"}</b></div></div><label className="field-label">Your referral link<input readOnly value={active ? `${window.location.origin}/?ref=${address}` : "Referral link inactive until ID activation"} /></label>{!active && <Notice tone="amber" text="Activate a package from Invest to enable and share your referral link." />}<button className="btn primary action-wide" disabled={!active} onClick={onCopy}>{active ? (copied ? "Copied ✓" : "Copy referral link") : "Activate ID to unlock referral"}</button></section></div>;
 }
 
 function TokenHistoryPage({ activity, activityStatus }: { activity: Activity[]; activityStatus: string }) {
