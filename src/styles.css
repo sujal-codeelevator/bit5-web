@@ -5074,6 +5074,24 @@ input {
     font-size: 11px !important;
 }
 
+/* Keep the member name readable without rendering it as a white input-like bar. */
+.member-layout .balance-member-identity>b {
+    flex-basis: 100%;
+    width: auto;
+    margin-top: 1px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #e8f1ff;
+}
+
+/* Disconnect is an explicit account-ending action. */
+.member-layout .address-pill small {
+    color: #ff5f67 !important;
+    font-weight: 750;
+}
+
 .member-sidebar .member-brand b {
     font-size: 15px !important;
 }
