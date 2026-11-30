@@ -8,7 +8,7 @@ export const principalWithdrawalMode = import.meta.env.VITE_PRINCIPAL_WITHDRAWAL
 export const usdtAddress = (import.meta.env.VITE_USDT_ADDRESS ?? "0x0000000000000000000000000000000000000000") as `0x${string}`;
 export const b5Address = (import.meta.env.VITE_B5_ADDRESS ?? "0x0000000000000000000000000000000000000000") as `0x${string}`;
 export const b5TreasuryAddress = "0x95Cf6ed3660F2284a1236636502e57f5921d5154" as `0x${string}`;
-export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "https://bit5-api.testingsoftwares.online";
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "https://api.bitfiveb5.com";
 export const zeroAddress = "0x0000000000000000000000000000000000000000";
 export const contractsConfigured = protocolAddress !== zeroAddress && usdtAddress !== zeroAddress && b5Address !== zeroAddress;
 export const reownProjectId = import.meta.env.VITE_REOWN_PROJECT_ID ?? "a768ccf02fd5aebe0f1174790b69cbf7";
