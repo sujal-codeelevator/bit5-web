@@ -26,6 +26,7 @@ export const protocolAbi = [
   { type: "function", name: "totalPrincipal", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "leadershipRank", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint32" }] },
   { type: "function", name: "b5Allocation", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "b5LiquidityPool", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   { type: "function", name: "b5UnlockAt", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "b5WithdrawEnabled", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] },
   { type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
