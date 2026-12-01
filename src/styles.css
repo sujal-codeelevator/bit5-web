@@ -942,6 +942,36 @@ input {
     letter-spacing: .08em
 }
 
+.balance-status-stack {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 15px;
+}
+
+.dashboard-live-now {
+    padding: 4px 7px;
+    border: 1px solid #a94755;
+    border-radius: 6px;
+    background: #431923;
+    color: #ff9da8;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    white-space: nowrap;
+    animation: dashboard-live-blink 1.4s ease-in-out infinite;
+}
+
+@keyframes dashboard-live-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-live-now { animation: none; }
+}
+
 .balance-actions-metrics {
     display: flex;
     gap: 10px;
@@ -5110,3 +5140,38 @@ input {
         font-size: 16px !important;
     }
 }
+.b5-live-price {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px 12px;
+    margin: 12px 0;
+    padding: 10px 12px;
+    border: 1px solid #294561;
+    border-radius: 8px;
+    color: #e8f1ff;
+    font-size: 12px;
+    text-align: left;
+}
+
+.b5-live-price strong {
+    color: #59e0b2;
+    text-align: right;
+}
+
+.b5-live-price small {
+    grid-column: 1 / -1;
+    color: #a8bed4;
+}
+
+.b5-live-price-compact {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    margin: 0;
+    padding: 4px 0;
+    border: 0;
+    font-size: 11px;
+    text-align: right;
+    white-space: nowrap;
+}
+
