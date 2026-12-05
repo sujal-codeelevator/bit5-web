@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatUnits, isAddress, maxUint256, parseAbi, parseEventLogs, parseUnits } from "viem";
 import { useAppKit } from "@reown/appkit/react";
+import { getAccount, getPublicClient } from "wagmi/actions";
+import { approveFirstPackagePurchase } from "./purchaseApproval";
 import { useAccount, useDisconnect, useReadContract, useReadContracts, useSignMessage, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { erc20Abi, protocolAbi } from "./abi";
 import { B5Price } from "./B5Price";
-import { apiBaseUrl, appKit, b5Address, b5TreasuryAddress, contractsConfigured, explorerUrl, protocolAddress, principalWithdrawalMode, targetChainId, targetNetworkName, usdtAddress, zeroAddress } from "./config";
+import { apiBaseUrl, appKit, b5Address, b5TreasuryAddress, contractsConfigured, explorerUrl, protocolAddress, principalWithdrawalMode, targetChainId, targetNetworkName, usdtAddress, wagmiConfig, zeroAddress } from "./config";
 
 const packages = [{ name: "Starter", price: 10, rate: 1, days: 200 }, { name: "Basic", price: 50, rate: 1.1, days: 182 }, { name: "Standard", price: 100, rate: 1.2, days: 167 }, { name: "Business", price: 500, rate: 1.3, days: 154 }, { name: "VIP", price: 1000, rate: 1.5, days: 134 }] as const;
 const ranks = [5_000, 15_000, 35_000, 80_000, 200_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000];
@@ -63,6 +65,9 @@ export default function App() {
   const [selected, setSelected] = useState(1);
   const [packageAction, setPackageAction] = useState<"approval" | "purchase" | null>(null);
   const [purchasePackageId, setPurchasePackageId] = useState<number | null>(null);
+  const purchaseLock = useRef(false);
+  const [purchasePreparing, setPurchasePreparing] = useState(false);
+  const [purchaseError, setPurchaseError] = useState("");
   const [registrationTxHash, setRegistrationTxHash] = useState<`0x${string}`>();
   const [registrationConfirmed, setRegistrationConfirmed] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -111,7 +116,8 @@ export default function App() {
     );
   }, [withdrawalAction, withdrawalReceipt.data]);
   const packageTx = useWriteContract();
-  const packageReceipt = useWaitForTransactionReceipt({ hash: packageTx.data });
+  const firstPurchaseApprovalTx = useWriteContract();
+  const packageReceipt = useWaitForTransactionReceipt({ hash: packageTx.data, chainId: targetChainId });
   const enabled = contractsConfigured && !!address;
   const user = address ?? zeroAddress;
   const query = { enabled, refetchInterval: 12000 };
@@ -312,18 +318,57 @@ export default function App() {
     else withdrawalTx.writeContract({ ...target, functionName: "withdrawPrincipalAt", args: [BigInt(index)] });
   };
   const startUsdtApproval = () => {
+    if (purchaseLock.current || packageTx.isPending || packageReceipt.isLoading) return;
+    setPurchaseError("");
     setPackageAction("approval");
     setPurchasePackageId(null);
     packageTx.reset();
     packageTx.writeContract({ abi: erc20Abi, address: usdtAddress, functionName: "approve", args: [protocolAddress, maxUint256] });
   };
-  const startPackagePurchase = () => {
-    setPackageAction("purchase");
-    setPurchasePackageId(selected);
+  const startPackagePurchase = async () => {
+    if (purchaseLock.current || packageTx.isPending || packageReceipt.isLoading) return;
+    purchaseLock.current = true;
+    setPurchasePreparing(true);
+    setPurchaseError("");
+    setPackageAction(null);
     packageTx.reset();
-    packageTx.writeContract({ abi: protocolAbi, address: protocolAddress, functionName: "activate", args: [selected, isAddress(effectiveSponsor) ? effectiveSponsor : zeroAddress] });
+    const owner = address;
+    const packageId = selected;
+    const purchaseSponsor = isAddress(effectiveSponsor) ? effectiveSponsor : zeroAddress;
+    const assertWallet = () => {
+      const current = getAccount(wagmiConfig);
+      if (!owner || !current.isConnected || current.address?.toLowerCase() !== owner.toLowerCase()
+        || current.chainId !== targetChainId) {
+        throw new Error("Connect the same wallet on BNB Smart Chain and retry the purchase.");
+      }
+    };
+    try {
+      assertWallet();
+      const client = getPublicClient(wagmiConfig, { chainId: targetChainId });
+      if (!client || !owner) throw new Error("Could not connect to BNB Smart Chain.");
+      await approveFirstPackagePurchase({
+        apiBaseUrl, owner, usdtAddress, protocolAddress, client, assertWallet,
+        approve: (spender, amount) => firstPurchaseApprovalTx.writeContractAsync({
+          abi: erc20Abi, address: usdtAddress, functionName: "approve", args: [spender, amount],
+          account: owner, chainId: targetChainId,
+        }),
+      });
+      assertWallet();
+      setPackageAction("purchase");
+      setPurchasePackageId(packageId);
+      await packageTx.writeContractAsync({ abi: protocolAbi, address: protocolAddress, functionName: "activate",
+        args: [packageId, purchaseSponsor], account: owner, chainId: targetChainId });
+    } catch (error) {
+      setPurchaseError((error as { shortMessage?: string; message?: string }).shortMessage
+        ?? (error as Error).message ?? "Could not complete the purchase. Please try again.");
+    } finally {
+      purchaseLock.current = false;
+      setPurchasePreparing(false);
+    }
   };
   const resetPackageFlow = () => {
+    if (purchaseLock.current) return;
+    setPurchaseError("");
     packageTx.reset();
     setPackageAction(null);
     setPurchasePackageId(null);
@@ -442,7 +487,7 @@ export default function App() {
         {registered && page === "referral" && <ReferralCenterPage address={address!} active={active} copied={copied} onCopy={() => { void navigator.clipboard.writeText(`${window.location.origin}/?ref=${address}`).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1800); }); }} />}
         {registered && page === "team" && <TeamPage title="Team List" subtitle={teamStatus} members={team.filter(m => Number(m.depth) === 0)} rootAddress={address} namesLoaded={teamNamesLoaded} namesLoading={teamNamesLoading} namesError={teamNamesError} loadNames={loadTeamNames} />}
         {registered && page === "genealogy" && <TeamPage title="Your Genealogy" subtitle={teamStatus} members={team} rootAddress={address} genealogy />}
-        {registered && page === "topup" && <TopupPage packages={packages} selected={selected} setSelected={setSelected} chosen={chosen} count={Number(positionCount.data ?? 0n)} balance={usdtBalance.data} hasAllowance={hasAllowance} isPending={packageTx.isPending} receiptPending={packageReceipt.isLoading} action={packageAction} receiptStatus={packageReceipt.data?.status} receiptError={packageReceipt.isError ? (packageReceipt.error as any)?.shortMessage ?? packageReceipt.error?.message : ""} walletError={packageTx.error ? (packageTx.error as any)?.shortMessage ?? packageTx.error.message : ""} hash={packageTx.data} purchasePackageId={purchasePackageId} approve={startUsdtApproval} purchase={startPackagePurchase} resetFlow={resetPackageFlow} goDashboard={() => go("dashboard")} />}
+        {registered && page === "topup" && <TopupPage packages={packages} selected={selected} setSelected={setSelected} chosen={chosen} count={Number(positionCount.data ?? 0n)} balance={usdtBalance.data} hasAllowance={hasAllowance} isPending={packageTx.isPending || purchasePreparing} receiptPending={packageReceipt.isLoading} action={packageAction} receiptStatus={packageReceipt.data?.status} receiptError={packageReceipt.isError ? (packageReceipt.error as any)?.shortMessage ?? packageReceipt.error?.message : ""} walletError={purchaseError || (packageTx.error ? (packageTx.error as any)?.shortMessage ?? packageTx.error.message : "")} hash={packageTx.data} purchasePackageId={purchasePackageId} approve={startUsdtApproval} purchase={startPackagePurchase} resetFlow={resetPackageFlow} goDashboard={() => go("dashboard")} />}
         {registered && page === "withdraw" && <WithdrawPage earnings={earnings.data} pendingYield={pendingYield.data} amount={withdrawAmount} setAmount={setWithdrawAmount} active={active} isPending={isPending} withdrawalBusy={withdrawalBusy} withdrawalFeedback={withdrawalFeedback} withdraw={() => startWithdrawal("earnings")} allocation={b5Outstanding} b5Positions={b5Positions} b5Claimable={b5Claimable} b5Allowance={b5TreasuryAllowance.data} unlockAt={nextB5UnlockAt} b5Open={!!b5Open.data} claimB5={() => claim("claimB5")} canWithdrawPrincipal={!!canWithdrawPrincipal.data} individualWithdrawals={principalWithdrawalMode === "individual"} individualEligibility={individualPrincipalEligibility} withdrawPrincipalAt={(index: number) => startWithdrawal("principal", index)} withdrawPrincipal={() => startWithdrawal("principal")} status={status} hash={hash} isOwner={isOwner} admin={admin} />}
         {registered && page === "income" && <IncomePage address={address!} earnings={earnings.data} pendingYield={pendingYield.data} activityStatus={activityStatus} />}
         {registered && page === "rank" && <RankPage rank={Number(leadership.data ?? 0)} volume={volume.data} directs={directs.data} />}
@@ -548,7 +593,7 @@ function TopupPage({ packages: list, selected, setSelected, chosen, count, balan
     { label: "Step 2 · Confirm & Activate", done: purchaseConfirmed, current: approvalReady && !purchaseConfirmed },
   ];
   return <div className="page-stack"><section className="content-card topup-card">
-    <PageHeading title={count ? "Purchase another package" : "Choose your package"} subtitle="Select a package, then complete two wallet steps: approve USDT, and confirm & activate your package." />
+    <PageHeading title={count ? "Purchase another package" : "Choose your package"} subtitle="Select a package, approve USDT, then confirm the purchase requests in your wallet." />
     <div className="topup-steps">{steps.map((step, i) => <div className={`topup-step ${step.done ? "step-done" : ""} ${step.current ? "step-current" : ""}`} key={step.label}><span>{step.done ? "✓" : `0${i + 1}`}</span><b>{step.label}</b></div>)}</div>
     <div className="topup-summary"><span>Existing positions <b>{count}</b></span><span>Wallet USDT <b>${money(balance)}</b></span></div>
     {purchaseConfirmed ? <div className="purchase-success"><div className="purchase-success-mark">✓</div><small>ON-CHAIN CONFIRMATION RECEIVED</small><h2>Package purchase complete</h2><p><b>{purchasedPackage.name}</b> package · <b>${purchasedPackage.price.toLocaleString()} USDT</b></p><p className="purchase-success-copy">Your new package position is active. You can see the confirmed transaction on BscScan.</p>{hash && <a className="btn outline" href={txUrl(hash)} target="_blank" rel="noreferrer">View confirmed transaction ↗</a>}<div className="purchase-success-actions"><button className="btn primary" onClick={goDashboard}>Go to Dashboard</button><button className="text-link" onClick={resetFlow}>Buy another package</button></div></div> : <>
