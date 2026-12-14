@@ -30,6 +30,7 @@ export const protocolAbi = [
   { type: "function", name: "b5UnlockAt", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "b5WithdrawEnabled", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] },
   { type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  { type: "function", name: "maintener", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   { type: "function", name: "blocked", stateMutability: "view", inputs: [{ name: "user", type: "address" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "setBlocked", stateMutability: "nonpayable", inputs: [{ name: "user", type: "address" }, { name: "status", type: "bool" }], outputs: [] },
   { type: "function", name: "principalDeadline", stateMutability: "view", inputs: [{ name: "user", type: "address" }], outputs: [{ type: "uint256" }] },
