@@ -6,23 +6,21 @@ import { approveFirstPackagePurchase } from "./purchaseApproval";
 import { useAccount, useDisconnect, useReadContract, useReadContracts, useSignMessage, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { erc20Abi, protocolAbi } from "./abi";
 import { B5Price } from "./B5Price";
-import { apiBaseUrl, appKit, b5Address, b5TreasuryAddress, contractsConfigured, explorerUrl, protocolAddress, principalWithdrawalMode, targetChainId, targetNetworkName, usdtAddress, wagmiConfig, zeroAddress } from "./config";
+import { withdrawalUnlockAt } from "./withdrawalLimit";
+import { apiBaseUrl, appKit, b5Address, b5TreasuryAddress, contractsConfigured, explorerUrl, protocolAddress, targetChainId, targetNetworkName, usdtAddress, wagmiConfig, zeroAddress } from "./config";
 
 const packages = [{ name: "Starter", price: 10, rate: 1, days: 200 }, { name: "Basic", price: 50, rate: 1.1, days: 182 }, { name: "Standard", price: 100, rate: 1.2, days: 167 }, { name: "Business", price: 500, rate: 1.3, days: 154 }, { name: "VIP", price: 1000, rate: 1.5, days: 134 }] as const;
 const ranks = [5_000, 15_000, 35_000, 80_000, 200_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000];
 type Page = "dashboard" | "register" | "referral" | "team" | "genealogy" | "topup" | "withdraw" | "income" | "rank" | "transactions" | "tokenHistory" | "reports" | "notifications" | "support" | "settings";
 type Activity = { event_name: string; amount: string | null; metadata?: { packageId?: number | string;[key: string]: unknown }; transaction_hash: string; block_timestamp: string };
 type IncomeCategory = "staking" | "sponsor" | "level" | "rank";
-type WithdrawalKind = "earnings" | "principal";
 type WithdrawalFeedback = {
-  kind: WithdrawalKind;
   tone: "green" | "amber";
   message: string;
   hash?: `0x${string}`;
 };
 const withdrawalEvents = parseAbi([
   "event EarningsWithdrawn(address indexed user, uint256 grossAmount, uint256 userAmount, uint256 feeAmount)",
-  "event PrincipalWithdrawn(address indexed user, uint256 grossAmount, uint256 userAmount, uint256 feeAmount)",
 ]);
 type TeamMember = { member_code: string; full_name?: string | null; wallet_address: string; sponsor_address: string | null; package_id: number | null; activated_at: string | null; depth: number };
 const money = (v?: bigint) => Number(formatUnits(v ?? 0n, 18)).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -102,15 +100,17 @@ export default function App() {
   const { data: hash, writeContract, writeContractAsync, isPending, error } = useWriteContract();
   const { signMessageAsync } = useSignMessage();
   const receipt = useWaitForTransactionReceipt({ hash });
-  const [withdrawalAction, setWithdrawalAction] = useState<{ kind: WithdrawalKind; wallet: `0x${string}` }>();
+  const [withdrawalAction, setWithdrawalAction] = useState<{ wallet: `0x${string}` }>();
+  const [confirmedWithdrawal, setConfirmedWithdrawal] = useState<{ wallet: string; hash?: string; at: number }>();
+  const [withdrawalRows, setWithdrawalRows] = useState<{ wallet: string; rows: Activity[] }>();
+  const [nowSeconds, setNowSeconds] = useState(() => Math.floor(Date.now() / 1000));
   const withdrawalTx = useWriteContract();
   const withdrawalHash = withdrawalTx.data;
   const withdrawalReceipt = useWaitForTransactionReceipt({ hash: withdrawalHash, chainId: targetChainId });
   const withdrawalBusy = withdrawalTx.isPending || withdrawalReceipt.isLoading;
   const withdrawalConfirmed = useMemo(() => {
     if (withdrawalReceipt.data?.status !== "success" || !withdrawalAction) return false;
-    const eventName = withdrawalAction.kind === "earnings" ? "EarningsWithdrawn" : "PrincipalWithdrawn";
-    return parseEventLogs({ abi: withdrawalEvents, eventName, logs: withdrawalReceipt.data.logs }).some(
+    return parseEventLogs({ abi: withdrawalEvents, eventName: "EarningsWithdrawn", logs: withdrawalReceipt.data.logs }).some(
       event => event.address.toLowerCase() === protocolAddress.toLowerCase()
         && event.args.user.toLowerCase() === withdrawalAction.wallet.toLowerCase(),
     );
@@ -159,9 +159,7 @@ export default function App() {
   const owner = useReadContract({ abi: protocolAbi, address: protocolAddress, functionName: "owner", query });
   const maintener = useReadContract({ abi: protocolAbi, address: protocolAddress, functionName: "maintener", query });
   const userBlocked = useReadContract({ abi: protocolAbi, address: protocolAddress, functionName: "blocked", args: [user], query: { ...query, refetchInterval: 5000 } });
-  const canWithdrawPrincipal = useReadContract({ abi: protocolAbi, address: protocolAddress, functionName: "canWithdrawPrincipal", args: [user], query });
-  const principalEligibilityReads = useReadContracts({ contracts: principalWithdrawalMode === "individual" ? b5Positions.map(position => ({ abi: protocolAbi, address: protocolAddress, functionName: "canWithdrawPrincipalAt" as const, args: [user, BigInt(position.index)] as const })) : [], query: { enabled: enabled && page === "withdraw" && principalWithdrawalMode === "individual" && b5Positions.length > 0, refetchInterval: 12000 } });
-  const individualPrincipalEligibility = (principalEligibilityReads.data ?? []).map(result => result.status === "success" ? Boolean(result.result) : null);
+  const dailyWithdrawal = useReadContract({ abi: protocolAbi, address: protocolAddress, functionName: "dailyWithdrawals", args: [user], query });
   const usdtBalance = useReadContract({ abi: erc20Abi, address: usdtAddress, functionName: "balanceOf", args: [user], query: { enabled } });
   const allowance = useReadContract({ abi: erc20Abi, address: usdtAddress, functionName: "allowance", args: [user, protocolAddress], query: { enabled } });
   const b5TreasuryAllowance = useReadContract({ abi: erc20Abi, address: b5Address, functionName: "allowance", args: [b5TreasuryAddress, protocolAddress], query: { enabled } });
@@ -273,19 +271,35 @@ export default function App() {
   useEffect(() => {
     if (!withdrawalConfirmed || !withdrawalAction || withdrawalAction.wallet !== address) return;
     void earnings.refetch();
-    if (withdrawalAction.kind === "earnings") setWithdrawAmount("");
-    else {
-      void pendingYield.refetch();
-      void b5PositionReads.refetch();
-      void totalPrincipal.refetch();
-      void canWithdrawPrincipal.refetch();
-      if (principalWithdrawalMode === "individual") void principalEligibilityReads.refetch();
-    }
+    setWithdrawAmount("");
+    // Keep the original time if this effect re-runs for the same transaction (e.g. after a wallet switch).
+    setConfirmedWithdrawal(previous => previous?.hash === withdrawalHash ? previous : { wallet: address, hash: withdrawalHash, at: Math.floor(Date.now() / 1000) });
+    void dailyWithdrawal.refetch();
   }, [address, withdrawalAction, withdrawalConfirmed]);
+  // Keeps the 24-hour withdrawal limit current while the withdrawal page is open.
+  useEffect(() => {
+    if (!address || page !== "withdraw") return;
+    const controller = new AbortController();
+    const load = () => fetch(`${apiBaseUrl}/api/v1/users/${address}/dashboard`, { signal: controller.signal })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(d => setWithdrawalRows({ wallet: address, rows: d.activity ?? [] }))
+      .catch(() => undefined);
+    const tick = () => setNowSeconds(Math.floor(Date.now() / 1000));
+    tick(); void load();
+    const clock = window.setInterval(tick, 5000), poll = window.setInterval(load, 30000);
+    return () => { controller.abort(); window.clearInterval(clock); window.clearInterval(poll); };
+  }, [address, page, withdrawalConfirmed]);
+  const getWithdrawalUnlock = (now: number) => withdrawalUnlockAt({
+    dayIndex: dailyWithdrawal.data === undefined ? undefined : Number(dailyWithdrawal.data[0]),
+    rows: withdrawalRows?.wallet === address ? withdrawalRows?.rows : undefined,
+    confirmedAt: confirmedWithdrawal?.wallet === address ? confirmedWithdrawal?.at : undefined,
+    now,
+  });
+  const withdrawalUnlock = getWithdrawalUnlock(nowSeconds);
+  const withdrawalAllowed = withdrawalUnlock !== undefined && withdrawalUnlock <= nowSeconds;
   const isOwner = !!address && address.toLowerCase() === owner.data?.toLowerCase();
   // setBlocked is onlyRecoveryAuthority: the owner or the immutable maintener (the Root ID).
   const canManageBlocks = isOwner || (!!address && address.toLowerCase() === maintener.data?.toLowerCase());
-  const principalWindowOpen = active && !!canWithdrawPrincipal.data;
   const withdrawBase = useMemo(() => {
     try { return parseUnits(withdrawAmount || "0", 18); } catch { return 0n; }
   }, [withdrawAmount]);
@@ -298,11 +312,10 @@ export default function App() {
   const targetBlocked = useReadContract({ abi: protocolAbi, address: protocolAddress, functionName: "blocked", args: [blockTargetValid ? blockTargetAddress as `0x${string}` : zeroAddress], query: { enabled: canManageBlocks && blockTargetValid, refetchInterval: 12000 } });
   const status = (error as any)?.shortMessage ?? error?.message ?? (receipt.isSuccess ? "Transaction confirmed." : hash ? "Transaction submitted…" : "");
   const withdrawalFeedback: WithdrawalFeedback | null = withdrawalAction?.wallet === address && withdrawalAction ? {
-    kind: withdrawalAction.kind,
     hash: withdrawalReceipt.data?.transactionHash ?? withdrawalHash,
     tone: withdrawalConfirmed ? "green" : "amber",
     message: withdrawalConfirmed
-      ? withdrawalAction.kind === "earnings" ? "Withdrawal successful." : "Principal withdrawal successful."
+      ? "Withdrawal successful."
       : withdrawalReceipt.data?.status === "reverted"
         ? "Withdrawal failed on-chain."
         : withdrawalReceipt.data?.status === "success"
@@ -313,13 +326,12 @@ export default function App() {
             ? "Could not confirm the withdrawal yet. Check BscScan for its status."
             : withdrawalHash ? "Withdrawal submitted. Waiting for confirmation…" : "Confirm the withdrawal in your wallet.",
   } : null;
-  const startWithdrawal = (kind: WithdrawalKind, index?: number) => {
+  const startWithdrawal = () => {
     if (!address || withdrawalBusy) return;
-    setWithdrawalAction({ kind, wallet: address });
-    const target = { abi: protocolAbi, address: protocolAddress, chainId: targetChainId } as const;
-    if (kind === "earnings") withdrawalTx.writeContract({ ...target, functionName: "withdrawEarnings", args: [withdrawBase] });
-    else if (index === undefined) withdrawalTx.writeContract({ ...target, functionName: "withdrawPrincipal" });
-    else withdrawalTx.writeContract({ ...target, functionName: "withdrawPrincipalAt", args: [BigInt(index)] });
+    const now = Math.floor(Date.now() / 1000), unlock = getWithdrawalUnlock(now);
+    if (unlock === undefined || unlock > now) return;
+    setWithdrawalAction({ wallet: address });
+    withdrawalTx.writeContract({ abi: protocolAbi, address: protocolAddress, chainId: targetChainId, functionName: "withdrawEarnings", args: [withdrawBase] });
   };
   const startUsdtApproval = () => {
     if (purchaseLock.current || packageTx.isPending || packageReceipt.isLoading) return;
@@ -447,7 +459,7 @@ export default function App() {
     setPage(!registered && next !== "register" ? "register" : next);
     setMobileOpen(false);
   };
-  const claim = (name: "claimYield" | "withdrawPrincipal" | "claimB5") => writeContract({ abi: protocolAbi, address: protocolAddress, functionName: name });
+  const claim = (name: "claimYield" | "claimB5") => writeContract({ abi: protocolAbi, address: protocolAddress, functionName: name });
   const admin = () => writeContract({ abi: protocolAbi, address: protocolAddress, functionName: "setB5WithdrawEnabled", args: [!b5Open.data] });
   const toggleBlocked = () => writeContract({ abi: protocolAbi, address: protocolAddress, functionName: "setBlocked", args: [blockTargetAddress as `0x${string}`, !targetBlocked.data] });
 
@@ -492,7 +504,7 @@ export default function App() {
         {registered && page === "team" && <TeamPage title="Team List" subtitle={teamStatus} members={team.filter(m => Number(m.depth) === 0)} rootAddress={address} namesLoaded={teamNamesLoaded} namesLoading={teamNamesLoading} namesError={teamNamesError} loadNames={loadTeamNames} />}
         {registered && page === "genealogy" && <TeamPage title="Your Genealogy" subtitle={teamStatus} members={team} rootAddress={address} genealogy />}
         {registered && page === "topup" && <TopupPage packages={packages} selected={selected} setSelected={setSelected} chosen={chosen} count={Number(positionCount.data ?? 0n)} balance={usdtBalance.data} hasAllowance={hasAllowance} isPending={packageTx.isPending || purchasePreparing} receiptPending={packageReceipt.isLoading} action={packageAction} receiptStatus={packageReceipt.data?.status} receiptError={packageReceipt.isError ? (packageReceipt.error as any)?.shortMessage ?? packageReceipt.error?.message : ""} walletError={purchaseError || (packageTx.error ? (packageTx.error as any)?.shortMessage ?? packageTx.error.message : "")} hash={packageTx.data} purchasePackageId={purchasePackageId} approve={startUsdtApproval} purchase={startPackagePurchase} resetFlow={resetPackageFlow} goDashboard={() => go("dashboard")} />}
-        {registered && page === "withdraw" && <WithdrawPage earnings={earnings.data} pendingYield={pendingYield.data} amount={withdrawAmount} setAmount={setWithdrawAmount} active={active} isPending={isPending} withdrawalBusy={withdrawalBusy} withdrawalFeedback={withdrawalFeedback} withdraw={() => startWithdrawal("earnings")} allocation={b5Outstanding} b5Positions={b5Positions} b5Claimable={b5Claimable} b5Allowance={b5TreasuryAllowance.data} unlockAt={nextB5UnlockAt} b5Open={!!b5Open.data} claimB5={() => claim("claimB5")} canWithdrawPrincipal={!!canWithdrawPrincipal.data} individualWithdrawals={principalWithdrawalMode === "individual"} individualEligibility={individualPrincipalEligibility} withdrawPrincipalAt={(index: number) => startWithdrawal("principal", index)} withdrawPrincipal={() => startWithdrawal("principal")} status={status} hash={hash} isOwner={isOwner} admin={admin} />}
+        {registered && page === "withdraw" && <WithdrawPage earnings={earnings.data} pendingYield={pendingYield.data} amount={withdrawAmount} setAmount={setWithdrawAmount} active={active} isPending={isPending} withdrawalBusy={withdrawalBusy} withdrawalFeedback={withdrawalFeedback} withdraw={startWithdrawal} withdrawalAllowed={withdrawalAllowed} withdrawalUnlock={withdrawalUnlock} allocation={b5Outstanding} b5Positions={b5Positions} b5Claimable={b5Claimable} b5Allowance={b5TreasuryAllowance.data} unlockAt={nextB5UnlockAt} b5Open={!!b5Open.data} claimB5={() => claim("claimB5")} status={status} hash={hash} isOwner={isOwner} admin={admin} />}
         {registered && page === "income" && <IncomePage address={address!} earnings={earnings.data} pendingYield={pendingYield.data} activityStatus={activityStatus} />}
         {registered && page === "rank" && <RankPage rank={Number(leadership.data ?? 0)} volume={volume.data} directs={directs.data} />}
         {registered && page === "transactions" && <TransactionsPage activity={activity} activityStatus={activityStatus} />}
@@ -614,23 +626,14 @@ function TopupPage({ packages: list, selected, setSelected, chosen, count, balan
   </section></div>;
 }
 
-function WithdrawPage({ earnings, pendingYield, amount, setAmount, active, isPending, withdrawalBusy, withdrawalFeedback, withdraw, allocation, b5Positions, b5Claimable, b5Allowance, unlockAt, b5Open, claimB5, canWithdrawPrincipal, individualWithdrawals, individualEligibility, withdrawPrincipalAt, withdrawPrincipal, status, hash, isOwner, admin }: any) {
+function WithdrawPage({ earnings, pendingYield, amount, setAmount, active, isPending, withdrawalBusy, withdrawalFeedback, withdraw, withdrawalAllowed, withdrawalUnlock, allocation, b5Positions, b5Claimable, b5Allowance, unlockAt, b5Open, claimB5, status, hash, isOwner, admin }: any) {
   let grossWei = 0n;
   try { grossWei = parseUnits(String(amount || "0"), 18); } catch { grossWei = 0n; }
   // V24: 10% total deduction — 5% creator wallet + 5% buys B5 on PancakeSwap.
   const creatorFeeWei = grossWei * 500n / 10_000n;
   const b5BuyWei = grossWei * 500n / 10_000n;
   const netPayoutWei = grossWei - creatorFeeWei - b5BuyWei;
-  const now = BigInt(Math.floor(Date.now() / 1000));
-  const eligiblePrincipalPositions = b5Positions.filter((position: any, index: number) => individualWithdrawals ? individualEligibility[index] === true : !position.principalWithdrawn && position.activatedAt > 0n && now <= position.principalDeadline);
-  const principalPositionStatus = (position: any, index: number) => {
-    if (position.principalWithdrawn) return "Withdrawn";
-    if (now > position.principalDeadline) return "Window closed";
-    if (individualWithdrawals && individualEligibility[index] === null) return "Current contract required";
-    if (individualWithdrawals && individualEligibility[index] !== true) return "Checking eligibility…";
-    return "Eligible now";
-  };
-  return <div className="page-stack"><div className="dashboard-columns"><section className="content-card"><PageHeading title="Withdraw USDT" subtitle="Withdraw from your internal earnings balance" /><div className="withdraw-balance"><small>AVAILABLE BALANCE</small><b className="amount-positive">${money(earnings)} USDT</b><span>Minimum $5 · Maximum $1,000 per day</span></div><label className="field-label">Withdrawal amount<input type="number" min="5" max="1000" value={amount} onChange={e => setAmount(e.target.value)} /></label><div className="withdraw-breakdown"><h3>Withdrawal Breakdown</h3><div><span>Gross requested amount</span><b className="amount-neutral">${money(grossWei)} USDT</b></div><div><span>Creator fee (5%)</span><b className="amount-pending">−${money(creatorFeeWei)} USDT</b></div><div><span>B5 liquidity buy · PancakeSwap (5%)</span><b className="amount-pending">−${money(b5BuyWei)} USDT</b></div><div className="withdraw-net-row"><span>Net payout to receive</span><b className="amount-positive">${money(netPayoutWei)} USDT</b></div></div><div className="withdraw-rules"><h3>Withdrawal Rules &amp; Limits</h3><div><span>Available balance</span><b className="amount-positive">${money(earnings)}</b></div><div><span>Pending daily ROI</span><b className="amount-pending">${money(pendingYield)}</b></div><div><span>Daily withdrawal limit</span><b className="amount-neutral">$1,000</b></div></div><button className="btn primary action-wide" disabled={!active || withdrawalBusy || grossWei < 5n * 10n ** 18n || grossWei > 1000n * 10n ** 18n || grossWei > (earnings ?? 0n)} onClick={withdraw}>{withdrawalBusy && withdrawalFeedback?.kind === "earnings" ? "Withdrawal in progress…" : `Submit withdrawal request · ${money(netPayoutWei)}`}</button>{withdrawalFeedback?.kind === "earnings" && <WithdrawalNotice feedback={withdrawalFeedback} />}</section><B5AllocationPanel positions={b5Positions} total={allocation} claimable={b5Claimable} treasuryAllowance={b5Allowance} claimsEnabled={b5Open} pending={isPending} claim={claimB5} /></div><section className="content-card principal-card"><div><PageHeading title="Principal withdrawal" subtitle={individualWithdrawals ? "Withdraw each eligible package separately" : "Package-wise eligibility during each position’s 15-day window"} /><p className="helper-copy">A 20% fee applies. {individualWithdrawals ? "Each package withdrawal is a separate transaction and leaves other positions unchanged." : "Review eligible packages below. V11 lets you withdraw each eligible package separately."}</p></div><div className="principal-position-list">{b5Positions.length ? b5Positions.map((position: any, index: number) => <div className="principal-position-row" key={position.index}><div><b>{packages[position.packageId]?.name ?? `Package ${position.packageId + 1}`}</b><span>Principal · ${money(position.principal)} USDT</span></div><div className="principal-position-meta"><b className={!position.principalWithdrawn && now <= position.principalDeadline ? "principal-eligible" : ""}>{principalPositionStatus(position, index)}</b><span>{position.principalWithdrawn ? "" : `Window ends ${new Date(Number(position.principalDeadline) * 1000).toLocaleDateString()}`}</span></div>{individualWithdrawals && <button className="btn outline principal-position-action" disabled={individualEligibility[index] !== true || withdrawalBusy} onClick={() => withdrawPrincipalAt(index)}>Withdraw package</button>}</div>) : <p className="helper-copy">No package positions found.</p>}</div><div className="principal-position-footer"><span>{eligiblePrincipalPositions.length} eligible · ${money(eligiblePrincipalPositions.reduce((sum: bigint, position: any) => sum + position.principal, 0n))} gross principal</span>{!individualWithdrawals && <button className="btn outline" disabled={!canWithdrawPrincipal || withdrawalBusy} onClick={withdrawPrincipal}>Withdraw all eligible principal</button>}</div>{withdrawalFeedback?.kind === "principal" && <WithdrawalNotice feedback={withdrawalFeedback} />}</section>{isOwner && <AdminPanel on={b5Open} pending={isPending} toggle={admin} />}{status && <TxStatus status={status} hash={hash} />}</div>;
+  return <div className="page-stack"><div className="dashboard-columns"><section className="content-card"><PageHeading title="Withdraw USDT" subtitle="Withdraw from your internal earnings balance" /><div className="withdraw-balance"><small>AVAILABLE BALANCE</small><b className="amount-positive">${money(earnings)} USDT</b><span>Minimum $5 · Maximum $1,000 · One withdrawal every 24 hours</span></div><label className="field-label">Withdrawal amount<input type="number" min="5" max="1000" value={amount} onChange={e => setAmount(e.target.value)} /></label><div className="withdraw-breakdown"><h3>Withdrawal Breakdown</h3><div><span>Gross requested amount</span><b className="amount-neutral">${money(grossWei)} USDT</b></div><div><span>Creator fee (5%)</span><b className="amount-pending">−${money(creatorFeeWei)} USDT</b></div><div><span>B5 liquidity buy · PancakeSwap (5%)</span><b className="amount-pending">−${money(b5BuyWei)} USDT</b></div><div className="withdraw-net-row"><span>Net payout to receive</span><b className="amount-positive">${money(netPayoutWei)} USDT</b></div></div><div className="withdraw-rules"><h3>Withdrawal Rules &amp; Limits</h3><div><span>Available balance</span><b className="amount-positive">${money(earnings)}</b></div><div><span>Pending daily ROI</span><b className="amount-pending">${money(pendingYield)}</b></div><div><span>Daily withdrawal limit</span><b className="amount-neutral">$1,000</b></div><div><span>Withdrawals allowed</span><b className="amount-neutral">1 every 24 hours</b></div></div>{!withdrawalAllowed && !withdrawalBusy && <div className="notice notice-amber" role="status">{withdrawalUnlock === undefined ? "Checking your last withdrawal…" : `You can make one withdrawal every 24 hours. Next withdrawal available: ${new Date(withdrawalUnlock * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.`}</div>}<button className="btn primary action-wide" disabled={!active || withdrawalBusy || !withdrawalAllowed || grossWei < 5n * 10n ** 18n || grossWei > 1000n * 10n ** 18n || grossWei > (earnings ?? 0n)} onClick={withdraw}>{withdrawalBusy ? "Withdrawal in progress…" : `Submit withdrawal request · ${money(netPayoutWei)}`}</button>{withdrawalFeedback && <WithdrawalNotice feedback={withdrawalFeedback} />}</section><B5AllocationPanel positions={b5Positions} total={allocation} claimable={b5Claimable} treasuryAllowance={b5Allowance} claimsEnabled={b5Open} pending={isPending} claim={claimB5} /></div>{isOwner && <AdminPanel on={b5Open} pending={isPending} toggle={admin} />}{status && <TxStatus status={status} hash={hash} />}</div>;
 }
 
 function IncomePage({ address, earnings, pendingYield, activityStatus }: any) {

@@ -3,8 +3,6 @@ import { defineChain } from "@reown/appkit/networks";
 import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
 
 export const protocolAddress = (import.meta.env.VITE_PROTOCOL_ADDRESS ?? "0xf0B074E6dad9bd98236ff6229F51188f9F0fD609") as `0x${string}`;
-// Set to "individual" only when VITE_PROTOCOL_ADDRESS points to deployed V11.
-export const principalWithdrawalMode = import.meta.env.VITE_PRINCIPAL_WITHDRAWAL_MODE === "individual" ? "individual" : "aggregate";
 export const usdtAddress = (import.meta.env.VITE_USDT_ADDRESS ?? "0x0000000000000000000000000000000000000000") as `0x${string}`;
 export const b5Address = (import.meta.env.VITE_B5_ADDRESS ?? "0x0000000000000000000000000000000000000000") as `0x${string}`;
 export const b5TreasuryAddress = "0x95Cf6ed3660F2284a1236636502e57f5921d5154" as `0x${string}`;
