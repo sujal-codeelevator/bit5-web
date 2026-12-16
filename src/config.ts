@@ -2,9 +2,9 @@ import { createAppKit } from "@reown/appkit/react";
 import { defineChain } from "@reown/appkit/networks";
 import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
 
-export const protocolAddress = (import.meta.env.VITE_PROTOCOL_ADDRESS ?? "0xf0B074E6dad9bd98236ff6229F51188f9F0fD609") as `0x${string}`;
-export const usdtAddress = (import.meta.env.VITE_USDT_ADDRESS ?? "0x0000000000000000000000000000000000000000") as `0x${string}`;
-export const b5Address = (import.meta.env.VITE_B5_ADDRESS ?? "0x0000000000000000000000000000000000000000") as `0x${string}`;
+export const protocolAddress = (import.meta.env.VITE_PROTOCOL_ADDRESS ?? "0xA6d1F051ad39F6740740092Efe2589576c28a5ab") as `0x${string}`;
+export const usdtAddress = (import.meta.env.VITE_USDT_ADDRESS ?? "0x55d398326f99059fF775485246999027B3197955") as `0x${string}`;
+export const b5Address = (import.meta.env.VITE_B5_ADDRESS ?? "0xB5D48B0CE23aB6Ba75Fb8f3d5c7E7540D3726AA9") as `0x${string}`;
 export const b5TreasuryAddress = "0x95Cf6ed3660F2284a1236636502e57f5921d5154" as `0x${string}`;
 export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "https://api.bitfiveb5.com";
 export const zeroAddress = "0x0000000000000000000000000000000000000000";

@@ -34,7 +34,6 @@ export const protocolAbi = [
   { type: "function", name: "maintener", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   { type: "function", name: "blocked", stateMutability: "view", inputs: [{ name: "user", type: "address" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "setBlocked", stateMutability: "nonpayable", inputs: [{ name: "user", type: "address" }, { name: "status", type: "bool" }], outputs: [] },
-  { type: "function", name: "principalDeadline", stateMutability: "view", inputs: [{ name: "user", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "activate", stateMutability: "nonpayable", inputs: [{ name: "packageId", type: "uint8" }, { name: "proposedSponsor", type: "address" }], outputs: [] },
   { type: "function", name: "claimYield", stateMutability: "nonpayable", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "dailyWithdrawals", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ name: "dayIndex", type: "uint40" }, { name: "amount", type: "uint216" }] },

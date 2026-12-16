@@ -9,7 +9,7 @@ import { B5Price } from "./B5Price";
 import { withdrawalUnlockAt } from "./withdrawalLimit";
 import { apiBaseUrl, appKit, b5Address, b5TreasuryAddress, contractsConfigured, explorerUrl, protocolAddress, targetChainId, targetNetworkName, usdtAddress, wagmiConfig, zeroAddress } from "./config";
 
-const packages = [{ name: "Starter", price: 10, rate: 1, days: 200 }, { name: "Basic", price: 50, rate: 1.1, days: 182 }, { name: "Standard", price: 100, rate: 1.2, days: 167 }, { name: "Business", price: 500, rate: 1.3, days: 154 }, { name: "VIP", price: 1000, rate: 1.5, days: 134 }] as const;
+const packages = [{ name: "Starter", price: 10, rate: 1, days: 200 }, { name: "Basic", price: 50, rate: 1, days: 182 }, { name: "Standard", price: 100, rate: 1, days: 167 }, { name: "Business", price: 500, rate: 1, days: 154 }, { name: "VIP", price: 1000, rate: 1, days: 134 }] as const;
 const ranks = [5_000, 15_000, 35_000, 80_000, 200_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000];
 type Page = "dashboard" | "register" | "referral" | "team" | "genealogy" | "topup" | "withdraw" | "income" | "rank" | "transactions" | "tokenHistory" | "reports" | "notifications" | "support" | "settings";
 type Activity = { event_name: string; amount: string | null; metadata?: { packageId?: number | string;[key: string]: unknown }; transaction_hash: string; block_timestamp: string };
@@ -54,7 +54,7 @@ const eventTitle = (item: Activity) => {
     } as Record<string, string>)[incomeType] ?? "Team income credited";
   }
   const name = item.event_name;
-  return ({ Registered: "Joined the network", Activated: "Package purchased", YieldClaimed: "Staking ROI credited", EarningsWithdrawn: "USDT withdrawal", PrincipalWithdrawn: "Principal withdrawal", PrincipalPositionWithdrawn: "Principal withdrawal", B5Claimed: "B5 claimed", UserBlockChanged: "Account status changed" }[name] ?? name.replace(/([A-Z])/g, " $1").trim());
+  return ({ Registered: "Joined the network", Activated: "Package purchased", YieldClaimed: "Staking ROI credited", EarningsWithdrawn: "USDT withdrawal", B5Claimed: "B5 claimed", UserBlockChanged: "Account status changed" }[name] ?? name.replace(/([A-Z])/g, " $1").trim());
 };
 
 export default function App() {
@@ -134,11 +134,11 @@ export default function App() {
     const value = entry.result as any;
     const field = (name: string, slot: number) => value?.[name] ?? value?.[slot];
     const activatedAt = BigInt(field("activatedAt", 1) ?? 0n);
-    return [{ index, packageId: Number(field("packageId", 0) ?? 0), principal: BigInt(field("principal", 4) ?? 0n), principalWithdrawn: Boolean(field("principalWithdrawn", 6)), b5Claimed: Boolean(field("b5Claimed", 7)), activatedAt, principalDeadline: activatedAt + 15n * 24n * 60n * 60n, unlockAt: immediateB5Claims ? 0n : activatedAt + 180n * 24n * 60n * 60n }];
+    return [{ index, packageId: Number(field("packageId", 0) ?? 0), principal: BigInt(field("principal", 4) ?? 0n), b5Claimed: Boolean(field("b5Claimed", 7)), activatedAt, unlockAt: immediateB5Claims ? 0n : activatedAt + 180n * 24n * 60n * 60n }];
   }), [b5PositionReads.data, immediateB5Claims]);
-  const b5Outstanding = b5Positions.reduce((sum, item) => sum + (!item.principalWithdrawn && !item.b5Claimed ? item.principal : 0n), 0n);
-  const b5Claimable = b5Positions.reduce((sum, item) => sum + (!item.principalWithdrawn && !item.b5Claimed && BigInt(Math.floor(Date.now() / 1000)) >= item.unlockAt ? item.principal : 0n), 0n);
-  const nextB5UnlockAt = b5Positions.filter(item => item.unlockAt > 0n && !item.principalWithdrawn && !item.b5Claimed).reduce<bigint | undefined>((earliest, item) => earliest === undefined || item.unlockAt < earliest ? item.unlockAt : earliest, undefined);
+  const b5Outstanding = b5Positions.reduce((sum, item) => sum + (!item.b5Claimed ? item.principal : 0n), 0n);
+  const b5Claimable = b5Positions.reduce((sum, item) => sum + (!item.b5Claimed && BigInt(Math.floor(Date.now() / 1000)) >= item.unlockAt ? item.principal : 0n), 0n);
+  const nextB5UnlockAt = b5Positions.filter(item => item.unlockAt > 0n && !item.b5Claimed).reduce<bigint | undefined>((earliest, item) => earliest === undefined || item.unlockAt < earliest ? item.unlockAt : earliest, undefined);
   const position = useReadContract({ abi: protocolAbi, address: protocolAddress, functionName: "positions", args: [user], query });
   const earnings = useReadContract({ abi: protocolAbi, address: protocolAddress, functionName: "earningsBalance", args: [user], query });
   const pendingYield = useReadContract({ abi: protocolAbi, address: protocolAddress, functionName: "pendingYield", args: [user], query });
@@ -469,9 +469,9 @@ export default function App() {
   const pageTitles: Record<Page, string> = { dashboard: "Dashboard", register: "Create Account", referral: "Referral Center", team: "Team List", genealogy: "10-Level Team", topup: "Deposit USDT", withdraw: "Withdrawal", income: "Income Ledger", rank: "My Rank", transactions: "Transaction History", tokenHistory: "Token History", reports: "Reports & Statements", notifications: "Notifications", support: "Support Desk", settings: "Account Settings" };
   const navItems: { key: Page; icon: string; label: string; badge?: string }[] = [
     { key: "dashboard", icon: "▦", label: "Dashboard" },
-    { key: "topup", icon: "⊕", label: "Deposit USDT", badge: "1–1.5% ROI" },
+    { key: "topup", icon: "⊕", label: "Deposit USDT", badge: "1% ROI" },
     { key: "withdraw", icon: "↗", label: "Withdrawal" },
-    { key: "referral", icon: "♧", label: "Referral Center", badge: "15%" },
+    { key: "referral", icon: "♧", label: "Referral Center", badge: "10%" },
     { key: "team", icon: "♙", label: "Team List" },
     { key: "genealogy", icon: "♧", label: "10-Level Team" },
     { key: "income", icon: "$", label: "Income Ledger" },
@@ -553,16 +553,15 @@ function IncomeCapsCard({ principal = 0n, working = 0n, roi = 0n }: { principal?
 }
 
 function ReferralCenterPage({ address, active, copied, onCopy }: { address: `0x${string}`; active: boolean; copied: boolean; onCopy: () => void }) {
-  const levels = [["1st level", "8%"], ["2nd level", "3%"], ["3rd level", "2%"], ["4th level", "1%"], ["5th level", "1%"]];
+  const levels = [["1st level", "10%"]];
   return <div className="page-stack">
     <section className="content-card narrow-card referral-panel"><PageHeading title="Referral Center" subtitle="Share your link and earn one-time Sponsor Income from qualified package activations." /><div className="copy-row"><input readOnly value={active ? `${window.location.origin}/?ref=${address}` : "Referral link inactive until ID activation"} /><button className="btn outline" disabled={!active} onClick={onCopy}>{active ? (copied ? "Copied ✓" : "Copy referral link") : "Activate ID to unlock"}</button></div></section>
-    <section className="content-card narrow-card"><div className="section-heading-row"><PageHeading title="Sponsor Income" subtitle="15% total across five upline levels. This income counts toward the 3× working-income limit." /><b>15%</b></div><div className="overview-list">{levels.map(([level, rate]) => <Overview key={level} label={level} value={rate} tone="green" />)}</div></section>
+    <section className="content-card narrow-card"><div className="section-heading-row"><PageHeading title="Sponsor Income" subtitle="10% one-time income from your first-level sponsor only. This income counts toward the 3× working-income limit." /><b>10%</b></div><div className="overview-list">{levels.map(([level, rate]) => <Overview key={level} label={level} value={rate} tone="green" />)}</div></section>
   </div>;
 }
 
 function Dashboard({ address, memberCode, profileDisplayName, profileNameLoadStatus, profileNameLoadMessage, loadProfileName, signMessageAsync, active, count, earnings, pendingYield, pendingTeamIncome, allocation, b5Positions, b5Claimable, b5Allowance, directs, volume, businessVolume, strongBusinessVolume, weakBusinessVolume, totalIncome, totalPrincipal, workingIncomeCredited, roiCredited, leadership, b5Open, unlockAt, activity, go, copied, onCopy, claim, claimB5, isPending, receiptPending, status, hash, isOwner, canManageBlocks, admin, blockTarget, setBlockTarget, blockTargetValid, blockTargetAddress, blockTargetMember, blockTargetNotFound, targetBlocked, onBlock, contactSaveStatus, contactSaveMessage, hasPendingContactSave, saveContactDetails, retryContactSave }: any) {
-  // Withdrawn packages are no longer invested, so they are excluded (matches on-chain totalPrincipal).
-  const activePool = (b5Positions ?? []).reduce((sum: bigint, position: any) => position.principalWithdrawn ? sum : sum + BigInt(position.principal ?? 0n), 0n);
+  const activePool = (b5Positions ?? []).reduce((sum: bigint, position: any) => sum + BigInt(position.principal ?? 0n), 0n);
   const pendingClaim = (pendingYield ?? 0n) + (pendingTeamIncome ?? 0n);
   return <div className="page-stack dashboard-page">
     <section className="balance-actions-card"><div className="balance-actions-heading"><div><div className="balance-member-identity"><small>LIVE ACCOUNT LEDGER</small><span>ID: {memberCode || "Assigning ID…"}</span><b>{profileDisplayName || "Member"}</b></div><div className="home-balance-main"><small>Available withdrawable balance</small><h2>${money(earnings)} <span>USDT</span></h2></div><div className="home-active-pool"><span>Active pool</span><b>${money(activePool)} USDT</b></div></div><div className="balance-status-stack"><span className="balance-ledger-status">BSC · LIVE</span><span className="dashboard-live-now">LIVE NOW</span><B5Price compact /></div></div><div className="balance-actions-metrics home-top-metrics"><div><small>Total earnings</small><b>${money(totalIncome)} USDT</b></div><i>•</i><div><small>Pending daily income</small><b>${money(pendingClaim)} USDT</b></div></div><div className="balance-action-buttons"><button className="btn primary" onClick={() => go("topup")}>＋ &nbsp; Deposit USDT</button><button className="btn claim-income" disabled={!active || isPending || receiptPending || pendingClaim === 0n} onClick={claim}>{isPending ? "Confirm…" : receiptPending ? "Updating…" : pendingClaim === 0n ? "No income ready" : "↻ Claim income"}</button><button className="btn outline" onClick={() => go("withdraw")}>↗ &nbsp; Withdraw</button></div></section>
@@ -585,7 +584,6 @@ function B5AllocationPanel({ showPrice = true, positions = [], total = 0n, claim
   const canClaim = claimsEnabled && claimableAmount > 0n && allowanceReady && !pending;
   const unlockDate = (value: bigint) => new Date(Number(value) * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   const positionStatus = (item: any) => {
-    if (item.principalWithdrawn) return "Forfeited after principal withdrawal";
     if (item.b5Claimed) return "Claimed";
     if (item.unlockAt <= BigInt(Math.floor(Date.now() / 1000))) {
       if (!claimsEnabled) return "Unlocked · claims paused";
@@ -629,11 +627,11 @@ function TopupPage({ packages: list, selected, setSelected, chosen, count, balan
 function WithdrawPage({ earnings, pendingYield, amount, setAmount, active, isPending, withdrawalBusy, withdrawalFeedback, withdraw, withdrawalAllowed, withdrawalUnlock, allocation, b5Positions, b5Claimable, b5Allowance, unlockAt, b5Open, claimB5, status, hash, isOwner, admin }: any) {
   let grossWei = 0n;
   try { grossWei = parseUnits(String(amount || "0"), 18); } catch { grossWei = 0n; }
-  // V24: 10% total deduction — 5% creator wallet + 5% buys B5 on PancakeSwap.
-  const creatorFeeWei = grossWei * 500n / 10_000n;
-  const b5BuyWei = grossWei * 500n / 10_000n;
+  // V26: 5% total deduction — 4% creator wallet + 1% buys B5 on PancakeSwap.
+  const creatorFeeWei = grossWei * 400n / 10_000n;
+  const b5BuyWei = grossWei * 100n / 10_000n;
   const netPayoutWei = grossWei - creatorFeeWei - b5BuyWei;
-  return <div className="page-stack"><div className="dashboard-columns"><section className="content-card"><PageHeading title="Withdraw USDT" subtitle="Withdraw from your internal earnings balance" /><div className="withdraw-balance"><small>AVAILABLE BALANCE</small><b className="amount-positive">${money(earnings)} USDT</b><span>Minimum $5 · Maximum $1,000 · One withdrawal every 24 hours</span></div><label className="field-label">Withdrawal amount<input type="number" min="5" max="1000" value={amount} onChange={e => setAmount(e.target.value)} /></label><div className="withdraw-breakdown"><h3>Withdrawal Breakdown</h3><div><span>Gross requested amount</span><b className="amount-neutral">${money(grossWei)} USDT</b></div><div><span>Creator fee (5%)</span><b className="amount-pending">−${money(creatorFeeWei)} USDT</b></div><div><span>B5 liquidity buy · PancakeSwap (5%)</span><b className="amount-pending">−${money(b5BuyWei)} USDT</b></div><div className="withdraw-net-row"><span>Net payout to receive</span><b className="amount-positive">${money(netPayoutWei)} USDT</b></div></div><div className="withdraw-rules"><h3>Withdrawal Rules &amp; Limits</h3><div><span>Available balance</span><b className="amount-positive">${money(earnings)}</b></div><div><span>Pending daily ROI</span><b className="amount-pending">${money(pendingYield)}</b></div><div><span>Daily withdrawal limit</span><b className="amount-neutral">$1,000</b></div><div><span>Withdrawals allowed</span><b className="amount-neutral">1 every 24 hours</b></div></div>{!withdrawalAllowed && !withdrawalBusy && <div className="notice notice-amber" role="status">{withdrawalUnlock === undefined ? "Checking your last withdrawal…" : `You can make one withdrawal every 24 hours. Next withdrawal available: ${new Date(withdrawalUnlock * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.`}</div>}<button className="btn primary action-wide" disabled={!active || withdrawalBusy || !withdrawalAllowed || grossWei < 5n * 10n ** 18n || grossWei > 1000n * 10n ** 18n || grossWei > (earnings ?? 0n)} onClick={withdraw}>{withdrawalBusy ? "Withdrawal in progress…" : `Submit withdrawal request · ${money(netPayoutWei)}`}</button>{withdrawalFeedback && <WithdrawalNotice feedback={withdrawalFeedback} />}</section><B5AllocationPanel positions={b5Positions} total={allocation} claimable={b5Claimable} treasuryAllowance={b5Allowance} claimsEnabled={b5Open} pending={isPending} claim={claimB5} /></div>{isOwner && <AdminPanel on={b5Open} pending={isPending} toggle={admin} />}{status && <TxStatus status={status} hash={hash} />}</div>;
+  return <div className="page-stack"><div className="dashboard-columns"><section className="content-card"><PageHeading title="Withdraw USDT" subtitle="Withdraw from your internal earnings balance" /><div className="withdraw-balance"><small>AVAILABLE BALANCE</small><b className="amount-positive">${money(earnings)} USDT</b><span>Minimum $5 · Maximum $1,000 · One withdrawal every 24 hours</span></div><label className="field-label">Withdrawal amount<input type="number" min="5" max="1000" value={amount} onChange={e => setAmount(e.target.value)} /></label><div className="withdraw-breakdown"><h3>Withdrawal Breakdown</h3><div><span>Gross requested amount</span><b className="amount-neutral">${money(grossWei)} USDT</b></div><div><span>Creator fee (4%)</span><b className="amount-pending">−${money(creatorFeeWei)} USDT</b></div><div><span>B5 buy via PancakeSwap (1%)</span><b className="amount-pending">−${money(b5BuyWei)} USDT</b></div><div className="withdraw-net-row"><span>Net payout to receive</span><b className="amount-positive">${money(netPayoutWei)} USDT</b></div></div><div className="withdraw-rules"><h3>Withdrawal Rules &amp; Limits</h3><div><span>Available balance</span><b className="amount-positive">${money(earnings)}</b></div><div><span>Pending daily ROI</span><b className="amount-pending">${money(pendingYield)}</b></div><div><span>Daily withdrawal limit</span><b className="amount-neutral">$1,000</b></div><div><span>Withdrawals allowed</span><b className="amount-neutral">1 every 24 hours</b></div></div>{!withdrawalAllowed && !withdrawalBusy && <div className="notice notice-amber" role="status">{withdrawalUnlock === undefined ? "Checking your last withdrawal…" : `You can make one withdrawal every 24 hours. Next withdrawal available: ${new Date(withdrawalUnlock * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.`}</div>}<button className="btn primary action-wide" disabled={!active || withdrawalBusy || !withdrawalAllowed || grossWei < 5n * 10n ** 18n || grossWei > 1000n * 10n ** 18n || grossWei > (earnings ?? 0n)} onClick={withdraw}>{withdrawalBusy ? "Withdrawal in progress…" : `Submit withdrawal request · ${money(netPayoutWei)}`}</button>{withdrawalFeedback && <WithdrawalNotice feedback={withdrawalFeedback} />}</section><B5AllocationPanel positions={b5Positions} total={allocation} claimable={b5Claimable} treasuryAllowance={b5Allowance} claimsEnabled={b5Open} pending={isPending} claim={claimB5} /></div>{isOwner && <AdminPanel on={b5Open} pending={isPending} toggle={admin} />}{status && <TxStatus status={status} hash={hash} />}</div>;
 }
 
 function IncomePage({ address, earnings, pendingYield, activityStatus }: any) {
@@ -710,7 +708,7 @@ function TokenHistoryPage({ activity, activityStatus }: { activity: Activity[]; 
 
 function ReportsStatementsPage({ activity, activityStatus }: { activity: Activity[]; activityStatus: string }) {
   const [tab, setTab] = useState<"deposits" | "withdrawals" | "roi">("deposits");
-  const records = activity.filter(item => tab === "deposits" ? item.event_name === "Activated" : tab === "withdrawals" ? ["EarningsWithdrawn", "PrincipalWithdrawn"].includes(item.event_name) : item.event_name === "YieldClaimed");
+  const records = activity.filter(item => tab === "deposits" ? item.event_name === "Activated" : tab === "withdrawals" ? item.event_name === "EarningsWithdrawn" : item.event_name === "YieldClaimed");
   const labels = { deposits: "Deposits Statement", withdrawals: "Withdrawals Statement", roi: "ROI Accruals Statement" };
   const exportCsv = () => {
     const quote = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
