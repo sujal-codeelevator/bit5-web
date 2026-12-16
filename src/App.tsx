@@ -9,7 +9,7 @@ import { B5Price } from "./B5Price";
 import { withdrawalUnlockAt } from "./withdrawalLimit";
 import { apiBaseUrl, appKit, b5Address, b5TreasuryAddress, contractsConfigured, explorerUrl, protocolAddress, targetChainId, targetNetworkName, usdtAddress, wagmiConfig, zeroAddress } from "./config";
 
-const packages = [{ name: "Starter", price: 10, rate: 1, days: 200 }, { name: "Basic", price: 50, rate: 1, days: 182 }, { name: "Standard", price: 100, rate: 1, days: 167 }, { name: "Business", price: 500, rate: 1, days: 154 }, { name: "VIP", price: 1000, rate: 1, days: 134 }] as const;
+const packages = [{ name: "Starter", price: 10, rate: 1, days: 200 }, { name: "Basic", price: 50, rate: 1, days: 200 }, { name: "Standard", price: 100, rate: 1, days: 200 }, { name: "Business", price: 500, rate: 1, days: 200 }, { name: "VIP", price: 1000, rate: 1, days: 200 }] as const;
 const ranks = [5_000, 15_000, 35_000, 80_000, 200_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000];
 type Page = "dashboard" | "register" | "referral" | "team" | "genealogy" | "topup" | "withdraw" | "income" | "rank" | "transactions" | "tokenHistory" | "reports" | "notifications" | "support" | "settings";
 type Activity = { event_name: string; amount: string | null; metadata?: { packageId?: number | string;[key: string]: unknown }; transaction_hash: string; block_timestamp: string };

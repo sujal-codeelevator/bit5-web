@@ -2,7 +2,7 @@ import { createAppKit } from "@reown/appkit/react";
 import { defineChain } from "@reown/appkit/networks";
 import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
 
-export const protocolAddress = (import.meta.env.VITE_PROTOCOL_ADDRESS ?? "0xA6d1F051ad39F6740740092Efe2589576c28a5ab") as `0x${string}`;
+export const protocolAddress = (import.meta.env.VITE_PROTOCOL_ADDRESS ?? "0xAC1d9AeaA94a42844A6f6D1f48A884F72e764CB5") as `0x${string}`;
 export const usdtAddress = (import.meta.env.VITE_USDT_ADDRESS ?? "0x55d398326f99059fF775485246999027B3197955") as `0x${string}`;
 export const b5Address = (import.meta.env.VITE_B5_ADDRESS ?? "0xB5D48B0CE23aB6Ba75Fb8f3d5c7E7540D3726AA9") as `0x${string}`;
 export const b5TreasuryAddress = "0x95Cf6ed3660F2284a1236636502e57f5921d5154" as `0x${string}`;
